@@ -1,0 +1,4119 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>東方さくら</title>
+<style>
+  :root {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --panel-bg: rgba(14, 11, 26, 0.95);
+    --panel-border: rgba(255, 166, 206, 0.38);
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: #07060f;
+    color: #fff8fb;
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, sans-serif;
+    overflow: hidden;
+    touch-action: none;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+  }
+
+  #app-root {
+    position: relative;
+    width: 100vw;
+    height: 100dvh;
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+    padding-left: var(--safe-left);
+    padding-right: var(--safe-right);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background:
+      radial-gradient(circle at 50% 20%, rgba(255, 126, 182, 0.14), transparent 55%),
+      radial-gradient(circle at 20% 80%, rgba(114, 239, 221, 0.10), transparent 50%),
+      #07060f;
+  }
+
+  #game-shell {
+    position: relative;
+    height: 100%;
+    max-height: 100%;
+    aspect-ratio: 9 / 16;
+    max-width: 100%;
+    background: #0d0b1a;
+    border-left: 1px solid rgba(255, 255, 255, 0.08);
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.85);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  @media (max-aspect-ratio: 9/16) {
+    #game-shell {
+      width: 100%;
+      height: auto;
+      max-height: 100%;
+    }
+  }
+
+  #hud-top {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 6px 8px;
+    background: linear-gradient(180deg, rgba(22, 16, 40, 0.96), rgba(13, 10, 25, 0.92));
+    border-bottom: 1px solid rgba(255, 168, 206, 0.25);
+    z-index: 20;
+    font-size: 11px;
+    line-height: 1.2;
+  }
+
+  .hud-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .hud-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  .hud-label {
+    color: #f8b4d2;
+    font-weight: 700;
+    font-size: 10px;
+  }
+
+  .hud-val {
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: #ffffff;
+  }
+
+  .hud-pips {
+    letter-spacing: 1px;
+    color: #ff7eb6;
+    font-size: 11px;
+  }
+
+  .hud-total-cards {
+    color: #ffd166;
+    font-weight: 800;
+    font-size: 11px;
+  }
+
+  .hud-shot-badge {
+    color: #72efdd;
+    font-weight: 800;
+    font-size: 10px;
+  }
+
+  #hud-controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .mini-btn {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 5px;
+    padding: 4px 6px;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .mini-btn:active {
+    transform: scale(0.96);
+    background: rgba(255, 126, 182, 0.35);
+  }
+
+  #stage-area {
+    position: relative;
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+    overflow: hidden;
+    background: #090714;
+  }
+
+  #game-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  #boss-hud {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    pointer-events: none;
+    z-index: 12;
+    display: none;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  #boss-name-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 11px;
+    font-weight: 800;
+    text-shadow: 0 1px 4px #000, 0 0 8px rgba(255, 70, 140, 0.6);
+  }
+
+  #boss-hp-track {
+    width: 100%;
+    height: 6px;
+    background: rgba(0, 0, 0, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  #boss-hp-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #ff4d8d, #ffd166);
+    transition: width 0.08s linear;
+  }
+
+  #card-banner {
+    align-self: flex-end;
+    background: linear-gradient(90deg, transparent, rgba(35, 10, 52, 0.9) 25%, rgba(165, 28, 92, 0.94));
+    border-right: 3px solid #ffd166;
+    padding: 3px 8px;
+    border-radius: 4px 0 0 4px;
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #fff3b0;
+    text-shadow: 0 1px 3px #000;
+    display: none;
+  }
+
+  #stage-toast {
+    position: absolute;
+    top: 26%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    padding: 8px 14px;
+    border-radius: 8px;
+    background: rgba(15, 10, 30, 0.9);
+    border: 1px solid rgba(255, 182, 213, 0.55);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+    text-align: center;
+    white-space: pre-line;
+    pointer-events: none;
+    z-index: 15;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+
+  #card-deck-bar {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    bottom: 6px;
+    z-index: 16;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 4px;
+    pointer-events: auto;
+  }
+
+  .card-slot-btn {
+    background: rgba(18, 13, 34, 0.92);
+    border: 1px solid rgba(255, 209, 102, 0.6);
+    border-radius: 6px;
+    padding: 4px 2px;
+    color: #fff;
+    font-size: 9.5px;
+    font-weight: 800;
+    line-height: 1.15;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+  }
+
+  .card-slot-btn:active {
+    transform: scale(0.95);
+    background: rgba(255, 126, 182, 0.35);
+  }
+
+  .card-slot-btn.empty {
+    opacity: 0.38;
+    border-color: rgba(255, 255, 255, 0.16);
+    cursor: not-allowed;
+  }
+
+  .card-slot-count {
+    font-size: 9px;
+    color: #ffd166;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .card-slot-key {
+    font-size: 7.5px;
+    color: #b9adc9;
+  }
+
+  #adv-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 25;
+    display: none;
+    flex-direction: column;
+    justify-content: flex-end;
+    background: linear-gradient(180deg, rgba(10, 8, 22, 0.25) 0%, rgba(10, 8, 22, 0.55) 55%, rgba(8, 6, 18, 0.92) 100%);
+  }
+
+  #adv-portraits {
+    position: relative;
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+  }
+
+  #adv-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  #adv-box {
+    position: relative;
+    flex: 0 0 auto;
+    background: rgba(13, 10, 26, 0.96);
+    border-top: 2px solid #ff8ec2;
+    padding: 8px 10px 10px;
+    z-index: 2;
+  }
+
+  #adv-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+
+  #adv-speaker {
+    font-size: 12px;
+    font-weight: 800;
+    color: #ff9ecb;
+    background: rgba(255, 126, 182, 0.14);
+    border: 1px solid rgba(255, 126, 182, 0.35);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  #adv-scene-tag {
+    font-size: 10px;
+    color: #a9e5ff;
+    font-weight: 700;
+  }
+
+  #adv-text {
+    min-height: 54px;
+    font-size: 12px;
+    line-height: 1.55;
+    color: #fff;
+    white-space: pre-wrap;
+    margin-bottom: 6px;
+  }
+
+  #adv-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .adv-btn {
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  .adv-btn.primary {
+    background: linear-gradient(135deg, #ff5ca8, #d9387a);
+    border-color: #ffb8d9;
+  }
+
+  #modal-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    background: rgba(7, 5, 16, 0.86);
+    backdrop-filter: blur(4px);
+  }
+
+  .modal-card {
+    width: 100%;
+    max-height: 94%;
+    overflow-y: auto;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 14px 12px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+  }
+
+  .game-title-logo {
+    text-align: center;
+    margin-bottom: 10px;
+  }
+
+  .game-title-sub {
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    color: #ffd166;
+    font-weight: 700;
+  }
+
+  .game-title-main {
+    font-size: 26px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    background: linear-gradient(180deg, #ffffff 0%, #ff9ecb 55%, #ff4d94 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 2px 8px rgba(255, 77, 148, 0.45));
+    margin: 2px 0;
+  }
+
+  .menu-btn {
+    width: 100%;
+    padding: 9px 12px;
+    margin-bottom: 7px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 182, 213, 0.35);
+    background: linear-gradient(135deg, rgba(255, 110, 175, 0.25), rgba(88, 52, 148, 0.35));
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  .menu-btn.primary {
+    background: linear-gradient(135deg, #ff5ca8, #c92a6d);
+    border-color: #ffc2de;
+  }
+
+  .menu-btn.danger {
+    background: linear-gradient(135deg, rgba(210, 48, 72, 0.45), rgba(110, 18, 36, 0.55));
+    border-color: rgba(255, 120, 140, 0.55);
+  }
+
+  .menu-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .info-box {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 10.5px;
+    line-height: 1.5;
+    color: #e9e2f8;
+    margin-bottom: 8px;
+  }
+
+  .info-box strong {
+    color: #ffd166;
+  }
+
+  .save-status {
+    font-size: 10.5px;
+    color: #8ef9e6;
+    text-align: center;
+    margin-bottom: 8px;
+    min-height: 15px;
+  }
+
+  #hud-bottom {
+    flex: 0 0 auto;
+    background: linear-gradient(180deg, rgba(16, 12, 30, 0.96), rgba(9, 7, 18, 0.99));
+    border-top: 1px solid rgba(255, 168, 206, 0.25);
+    padding: 6px 8px 8px;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  #touch-pad-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  #dpad-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 34px);
+    grid-template-rows: repeat(3, 28px);
+    gap: 2px;
+  }
+
+  .dpad-btn {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 5px;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .dpad-btn.active, .dpad-btn:active {
+    background: rgba(255, 126, 182, 0.45);
+    border-color: #ffb8d9;
+  }
+
+  .dpad-empty {
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  #action-btns {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .act-btn {
+    height: 46px;
+    min-width: 68px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.2;
+  }
+
+  .act-btn span.key-sub {
+    font-size: 8.5px;
+    opacity: 0.85;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  #btn-focus {
+    background: rgba(114, 239, 221, 0.18);
+    border-color: rgba(114, 239, 221, 0.55);
+  }
+
+  #btn-focus.active {
+    background: rgba(114, 239, 221, 0.45);
+  }
+
+  #btn-shot {
+    background: rgba(255, 110, 175, 0.28);
+    border-color: rgba(255, 155, 205, 0.65);
+  }
+
+  #btn-shot.active {
+    background: rgba(255, 110, 175, 0.55);
+  }
+
+  #pc-key-guide {
+    font-size: 9.5px;
+    color: #d6cce8;
+    text-align: center;
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 5px;
+    padding: 3px 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #pc-key-guide b {
+    color: #ffd166;
+  }
+</style>
+</head>
+<body>
+<div id="app-root">
+  <div id="game-shell">
+    <div id="hud-top">
+      <div class="hud-group">
+        <div class="hud-row">
+          <span class="hud-label">SCORE</span>
+          <span class="hud-val" id="hud-score">00000000</span>
+        </div>
+        <div class="hud-row">
+          <span class="hud-label">GRAZE</span>
+          <span class="hud-val" id="hud-graze">0</span>
+          <span class="hud-label">PWR</span>
+          <span class="hud-val" id="hud-power">1.00</span>
+          <span class="hud-shot-badge" id="hud-shot-mode">[SPREAD]</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-row">
+          <span class="hud-label">STAGE</span>
+          <span class="hud-val" id="hud-stage">1/3</span>
+        </div>
+        <div class="hud-row">
+          <span class="hud-label">残機</span>
+          <span class="hud-pips" id="hud-lives">♥♥♥</span>
+          <span class="hud-label" id="hud-card-cat">クロウ</span>
+          <span class="hud-total-cards" id="hud-total-cards">0枚</span>
+        </div>
+      </div>
+
+      <div id="hud-controls">
+        <button class="mini-btn" id="btn-audio" title="音切替">♪ON</button>
+        <button class="mini-btn" id="btn-pause" title="ポーズ">II</button>
+      </div>
+    </div>
+
+    <div id="stage-area">
+      <canvas id="game-canvas"></canvas>
+
+      <div id="boss-hud">
+        <div id="boss-name-row">
+          <span id="boss-name">BOSS</span>
+          <span id="boss-timer">60.0</span>
+        </div>
+        <div id="boss-hp-track">
+          <div id="boss-hp-fill"></div>
+        </div>
+        <div id="card-banner">CARD</div>
+      </div>
+
+      <div id="stage-toast">STAGE 1</div>
+
+      <div id="card-deck-bar"></div>
+
+      <div id="adv-layer">
+        <div id="adv-portraits">
+          <canvas id="adv-canvas"></canvas>
+        </div>
+        <div id="adv-box">
+          <div id="adv-header">
+            <span id="adv-speaker">木之本 桜</span>
+            <span id="adv-scene-tag">STAGE 1 INTRO</span>
+          </div>
+          <div id="adv-text"></div>
+          <div id="adv-actions">
+            <button class="adv-btn" id="adv-skip-btn">スキップ</button>
+            <button class="adv-btn primary" id="adv-next-btn">次へ ▶</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="modal-layer"></div>
+    </div>
+
+    <div id="hud-bottom">
+      <div id="touch-pad-row">
+        <div id="dpad-grid">
+          <div class="dpad-empty"></div>
+          <button class="dpad-btn" data-dir="up">▲</button>
+          <div class="dpad-empty"></div>
+          <button class="dpad-btn" data-dir="left">◀</button>
+          <button class="dpad-btn" data-dir="down">▼</button>
+          <button class="dpad-btn" data-dir="right">▶</button>
+          <div class="dpad-empty"></div>
+          <div class="dpad-empty"></div>
+          <div class="dpad-empty"></div>
+        </div>
+
+        <div id="action-btns">
+          <button class="act-btn" id="btn-focus">低速<span class="key-sub">Shift</span></button>
+          <button class="act-btn" id="btn-shot">射撃<span class="key-sub">Z / Space</span></button>
+        </div>
+      </div>
+
+      <div id="pc-key-guide">
+        <b>PC操作</b>: 移動 <b>矢印 / WASD</b> ｜ 低速 <b>Shift</b> ｜ 射撃 <b>Z / Space</b> ｜ カード発動 <b>1〜6</b> ｜ ポーズ <b>P / Esc</b>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const STORAGE_KEY = "toho_sakura_save_v8";
+  const W = 900;
+  const H = 1600;
+
+  const canvas = document.getElementById("game-canvas");
+  const ctx = canvas.getContext("2d");
+  const advCanvas = document.getElementById("adv-canvas");
+  const advCtx = advCanvas.getContext("2d");
+
+  const cardDeckBar = document.getElementById("card-deck-bar");
+  const advLayer = document.getElementById("adv-layer");
+  const advSpeakerEl = document.getElementById("adv-speaker");
+  const advSceneTagEl = document.getElementById("adv-scene-tag");
+  const advTextEl = document.getElementById("adv-text");
+  const advNextBtn = document.getElementById("adv-next-btn");
+  const advSkipBtn = document.getElementById("adv-skip-btn");
+
+  const modalLayer = document.getElementById("modal-layer");
+  const bossHud = document.getElementById("boss-hud");
+  const bossNameEl = document.getElementById("boss-name");
+  const bossTimerEl = document.getElementById("boss-timer");
+  const bossHpFillEl = document.getElementById("boss-hp-fill");
+  const cardBannerEl = document.getElementById("card-banner");
+  const stageToastEl = document.getElementById("stage-toast");
+
+  const hudScoreEl = document.getElementById("hud-score");
+  const hudGrazeEl = document.getElementById("hud-graze");
+  const hudPowerEl = document.getElementById("hud-power");
+  const hudShotModeEl = document.getElementById("hud-shot-mode");
+  const hudStageEl = document.getElementById("hud-stage");
+  const hudLivesEl = document.getElementById("hud-lives");
+  const hudCardCatEl = document.getElementById("hud-card-cat");
+  const hudTotalCardsEl = document.getElementById("hud-total-cards");
+  const btnAudio = document.getElementById("btn-audio");
+  const btnPause = document.getElementById("btn-pause");
+
+  let advLogicalW = 900;
+  let advLogicalH = 1040;
+
+  function syncHighDpiCanvas(cvs, context, logicalW, logicalH) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 4);
+    const targetW = Math.round(logicalW * dpr);
+    const targetH = Math.round(logicalH * dpr);
+    if (cvs.width !== targetW || cvs.height !== targetH) {
+      cvs.width = targetW;
+      cvs.height = targetH;
+    }
+    const scaleX = targetW / logicalW;
+    const scaleY = targetH / logicalH;
+    context.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = "high";
+  }
+
+  function refreshAllCanvases() {
+    syncHighDpiCanvas(canvas, ctx, W, H);
+    const pRect = document.getElementById("adv-portraits").getBoundingClientRect();
+    const cssW = Math.max(240, pRect.width || 450);
+    const cssH = Math.max(240, pRect.height || 520);
+    advLogicalW = Math.round(cssW * 2);
+    advLogicalH = Math.round(cssH * 2);
+    syncHighDpiCanvas(advCanvas, advCtx, advLogicalW, advLogicalH);
+    if (game.mode === "adv") {
+      renderAdvPortraitOnly();
+    }
+  }
+
+  window.addEventListener("resize", refreshAllCanvases);
+
+  /* =========================================================
+     1. 効果音・BGM
+  ========================================================= */
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.enabled = true;
+      this.bgmTimer = null;
+      this.bgmMode = "none";
+      this.step = 0;
+    }
+
+    ensure() {
+      if (!this.enabled) return null;
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) this.ctx = new AudioCtx();
+      }
+      if (this.ctx && this.ctx.state === "suspended") {
+        this.ctx.resume().catch(() => {});
+      }
+      return this.ctx;
+    }
+
+    toggle() {
+      this.enabled = !this.enabled;
+      btnAudio.textContent = this.enabled ? "♪ON" : "♪OFF";
+      if (!this.enabled) {
+        this.stopBgm();
+      } else {
+        this.ensure();
+        if (this.bgmMode !== "none") {
+          const m = this.bgmMode;
+          this.bgmMode = "none";
+          this.playBgm(m);
+        }
+      }
+    }
+
+    tone(freq, dur, type = "triangle", vol = 0.08, slideTo = null, delay = 0) {
+      const c = this.ensure();
+      if (!c) return;
+      const now = c.currentTime + delay;
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideTo) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + dur);
+      }
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain);
+      gain.connect(c.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    }
+
+    seShot(shotType) {
+      if (shotType === "spread") this.tone(920, 0.045, "triangle", 0.03, 520);
+      else if (shotType === "laser") this.tone(1480, 0.045, "sine", 0.032, 960);
+      else this.tone(1180, 0.05, "triangle", 0.032, 1520);
+    }
+
+    seShotChange() {
+      this.tone(587.33, 0.08, "sine", 0.08, 880, 0);
+      this.tone(880, 0.12, "triangle", 0.08, 1318.5, 0.06);
+    }
+
+    seGraze() {
+      this.tone(1760, 0.04, "sine", 0.055, 2340);
+    }
+
+    seCardSound(fxType) {
+      switch (fxType) {
+        case "wind":
+          this.tone(440, 0.36, "sine", 0.085, 1320, 0);
+          this.tone(660, 0.42, "triangle", 0.065, 1560, 0.05);
+          break;
+        case "fire":
+          this.tone(210, 0.42, "sawtooth", 0.095, 620, 0);
+          this.tone(310, 0.38, "square", 0.06, 840, 0.06);
+          break;
+        case "sword":
+          this.tone(1320, 0.12, "sine", 0.09, 2640, 0);
+          this.tone(1760, 0.16, "triangle", 0.08, 3520, 0.05);
+          break;
+        case "thunder":
+          this.tone(1500, 0.16, "sawtooth", 0.09, 240, 0);
+          this.tone(1950, 0.2, "square", 0.07, 360, 0.08);
+          break;
+        case "shield":
+          this.tone(523.25, 0.38, "sine", 0.085, 783.99, 0);
+          this.tone(783.99, 0.38, "triangle", 0.07, 1046.5, 0.07);
+          break;
+        case "arrow":
+          this.tone(1400, 0.16, "triangle", 0.085, 480, 0);
+          this.tone(1800, 0.18, "sine", 0.075, 720, 0.06);
+          break;
+        case "light":
+          this.tone(987.77, 0.35, "sine", 0.09, 1975.53, 0);
+          this.tone(1318.51, 0.4, "sine", 0.08, 2637.02, 0.08);
+          break;
+        case "dark":
+          this.tone(196, 0.45, "sawtooth", 0.09, 98, 0);
+          this.tone(293.66, 0.42, "triangle", 0.07, 146.83, 0.06);
+          break;
+        case "water":
+          this.tone(587.33, 0.34, "sine", 0.085, 1174.66, 0);
+          this.tone(880, 0.36, "sine", 0.07, 587.33, 0.1);
+          break;
+        case "gravity":
+          this.tone(330, 0.45, "sawtooth", 0.085, 110, 0);
+          this.tone(495, 0.45, "sine", 0.07, 165, 0.05);
+          break;
+        case "reflect":
+          this.tone(1479.98, 0.25, "sine", 0.09, 2217.46, 0);
+          this.tone(1760, 0.3, "triangle", 0.07, 1174.66, 0.08);
+          break;
+        default:
+          this.tone(783.99, 0.35, "sine", 0.085, 1567.98, 0);
+          this.tone(1046.5, 0.38, "triangle", 0.075, 2093, 0.06);
+          break;
+      }
+    }
+
+    seEnemyExplode() {
+      this.tone(190, 0.16, "sawtooth", 0.08, 48);
+    }
+
+    seHit() {
+      this.tone(140, 0.35, "sawtooth", 0.14, 38);
+      this.tone(95, 0.35, "square", 0.1, 32, 0.03);
+    }
+
+    seCardItem() {
+      this.tone(659.25, 0.09, "sine", 0.08, 987.77, 0);
+      this.tone(1174.66, 0.14, "triangle", 0.07, 1567.98, 0.06);
+    }
+
+    seAdv() {
+      this.tone(740, 0.05, "triangle", 0.045, 920);
+    }
+
+    stopBgm() {
+      if (this.bgmTimer) {
+        clearInterval(this.bgmTimer);
+        this.bgmTimer = null;
+      }
+    }
+
+    playBgm(mode) {
+      if (this.bgmMode === mode && this.bgmTimer) return;
+      this.bgmMode = mode;
+      this.stopBgm();
+      if (!this.enabled || mode === "none") return;
+
+      const patterns = {
+        title: {
+          tempo: 170,
+          notes: [587.33, 880, 783.99, 659.25, 587.33, 987.77, 880, 783.99]
+        },
+        adv: {
+          tempo: 210,
+          notes: [523.25, 659.25, 783.99, 987.77, 880, 783.99, 659.25, 587.33]
+        },
+        stg1: {
+          tempo: 135,
+          notes: [440, 523.25, 659.25, 880, 783.99, 659.25, 587.33, 523.25,
+                  493.88, 587.33, 739.99, 987.77, 880, 739.99, 659.25, 587.33]
+        },
+        stg2: {
+          tempo: 125,
+          notes: [587.33, 739.99, 880, 1174.66, 1046.5, 880, 783.99, 659.25,
+                  698.46, 880, 1046.5, 1318.5, 1174.66, 1046.5, 880, 739.99]
+        },
+        stg3: {
+          tempo: 115,
+          notes: [659.25, 880, 987.77, 1318.5, 1174.66, 987.77, 1174.66, 1479.98,
+                  1318.5, 987.77, 880, 783.99, 880, 1046.5, 1318.5, 1567.98]
+        }
+      };
+
+      const pat = patterns[mode] || patterns.stg1;
+      this.step = 0;
+      this.bgmTimer = setInterval(() => {
+        if (!this.enabled) return;
+        const f = pat.notes[this.step % pat.notes.length];
+        this.tone(f, pat.tempo / 1000 * 0.85, mode === "adv" ? "sine" : "triangle", 0.032);
+        if (this.step % 4 === 0 && mode.startsWith("stg")) {
+          this.tone(f * 0.25, pat.tempo / 1000 * 1.4, "sine", 0.04);
+        }
+        this.step++;
+      }, pat.tempo);
+    }
+  }
+
+  const sfx = new SoundEngine();
+
+  /* =========================================================
+     2. セーブ・ロード・削除機能
+  ========================================================= */
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed.stage !== "number") return null;
+      return parsed;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function writeSave(data) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        ...data,
+        savedAt: new Date().toLocaleString("ja-JP")
+      }));
+    } catch (_) {}
+  }
+
+  function deleteSave() {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch (_) {}
+  }
+
+  /* =========================================================
+     3. ADV立ち絵造形（さくらちゃん・ケロベロス・各キャラ）
+  ========================================================= */
+  function drawSakuraAdvPortrait(c, cx, cy, scale, stageNum, expr = "normal") {
+    c.save();
+    c.translate(cx, cy);
+    c.scale(scale, scale);
+
+    const outfit = stageNum === 1
+      ? { dressMain: "#ff85ba", dressTrim: "#fff7fb", ribbon: "#d9266d", hat: "#ff9bc7", wand: "seal" }
+      : stageNum === 2
+      ? { dressMain: "#7ec8ff", dressTrim: "#ffffff", ribbon: "#f5b727", hat: null, wand: "star" }
+      : { dressMain: "#6ee7d8", dressTrim: "#ffffff", ribbon: "#3b82f6", hat: null, wand: "dream" };
+
+    c.fillStyle = "#8c4a27";
+    c.beginPath();
+    c.moveTo(-40, -46);
+    c.quadraticCurveTo(-46, 6, -36, 36);
+    c.quadraticCurveTo(-22, 42, -16, 30);
+    c.lineTo(16, 30);
+    c.quadraticCurveTo(22, 42, 36, 36);
+    c.quadraticCurveTo(46, 6, 40, -46);
+    c.closePath();
+    c.fill();
+
+    c.fillStyle = "#ffe2d1";
+    c.fillRect(-9, 14, 18, 22);
+
+    c.fillStyle = outfit.dressMain;
+    c.beginPath();
+    c.moveTo(-21, 34);
+    c.lineTo(21, 34);
+    c.lineTo(40, 108);
+    c.lineTo(-40, 108);
+    c.closePath();
+    c.fill();
+
+    c.fillStyle = outfit.dressTrim;
+    c.beginPath();
+    c.moveTo(-20, 34);
+    c.lineTo(0, 52);
+    c.lineTo(20, 34);
+    c.lineTo(12, 31);
+    c.lineTo(0, 42);
+    c.lineTo(-12, 31);
+    c.closePath();
+    c.fill();
+
+    c.fillStyle = outfit.ribbon;
+    c.beginPath();
+    c.moveTo(0, 50);
+    c.lineTo(-13, 44);
+    c.lineTo(-10, 57);
+    c.closePath();
+    c.fill();
+    c.beginPath();
+    c.moveTo(0, 50);
+    c.lineTo(13, 44);
+    c.lineTo(10, 57);
+    c.closePath();
+    c.fill();
+    c.beginPath();
+    c.arc(0, 50, 4, 0, Math.PI * 2);
+    c.fill();
+
+    c.strokeStyle = "#ffe2d1";
+    c.lineWidth = 9.5;
+    c.lineCap = "round";
+    c.lineJoin = "round";
+    c.beginPath();
+    c.moveTo(-22, 39);
+    c.lineTo(-35, 65);
+    c.lineTo(-22, 82);
+    c.moveTo(22, 39);
+    c.lineTo(35, 63);
+    c.lineTo(22, 78);
+    c.stroke();
+
+    c.fillStyle = "#ffe2d1";
+    c.beginPath();
+    c.moveTo(-34, -24);
+    c.bezierCurveTo(-35, 6, -21, 22, 0, 24);
+    c.bezierCurveTo(21, 22, 35, 6, 34, -24);
+    c.bezierCurveTo(32, -48, -32, -48, -34, -24);
+    c.closePath();
+    c.fill();
+
+    c.fillStyle = "rgba(255, 118, 165, 0.30)";
+    c.beginPath();
+    c.ellipse(-18, 3, 6.5, 3.8, 0, 0, Math.PI * 2);
+    c.ellipse(18, 3, 6.5, 3.8, 0, 0, Math.PI * 2);
+    c.fill();
+
+    const drawCleanEye = (ex, side) => {
+      c.save();
+      c.translate(ex, -6);
+
+      c.fillStyle = "#ffffff";
+      c.beginPath();
+      c.ellipse(0, 0, 8.8, 10.2, 0, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = "#2cb66e";
+      c.beginPath();
+      c.ellipse(0, 0.8, 6.5, 8.0, 0, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = "#12492b";
+      c.beginPath();
+      c.ellipse(0, 1.2, 3.3, 4.2, 0, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = "#ffffff";
+      c.beginPath();
+      c.arc(-2.1, -3.0, 2.5, 0, Math.PI * 2);
+      c.arc(2.1, 3.0, 1.2, 0, Math.PI * 2);
+      c.fill();
+
+      c.strokeStyle = "#5c2d16";
+      c.lineWidth = 2.3;
+      c.lineCap = "round";
+      c.beginPath();
+      c.arc(0, 0, 9.0, Math.PI * 1.08, Math.PI * 1.92);
+      c.stroke();
+
+      c.lineWidth = 1.8;
+      c.beginPath();
+      c.moveTo(side * 7.8, -3.5);
+      c.lineTo(side * 10.8, -5.2);
+      c.stroke();
+
+      c.restore();
+    };
+    drawCleanEye(-15, -1);
+    drawCleanEye(15, 1);
+
+    c.strokeStyle = "#7a3e20";
+    c.lineWidth = 1.9;
+    c.lineCap = "round";
+    c.beginPath();
+    c.moveTo(-22, -20);
+    c.quadraticCurveTo(-15, -23, -8, -19);
+    c.moveTo(8, -19);
+    c.quadraticCurveTo(15, -23, 22, -20);
+    c.stroke();
+
+    c.strokeStyle = "#b84a62";
+    c.lineWidth = 1.9;
+    c.beginPath();
+    if (expr === "determined") {
+      c.moveTo(-4.5, 13);
+      c.lineTo(4.5, 12);
+    } else if (expr === "worried") {
+      c.arc(0, 16, 3.8, Math.PI * 1.15, Math.PI * 1.85);
+    } else {
+      c.arc(0, 11.5, 5, 0.15 * Math.PI, 0.85 * Math.PI);
+    }
+    c.stroke();
+
+    c.fillStyle = "#8c4a27";
+    c.beginPath();
+    c.moveTo(-36, -22);
+    c.lineTo(-30, 11);
+    c.lineTo(-22, -15);
+    c.lineTo(-14, -13);
+    c.lineTo(-10, -22);
+    c.lineTo(10, -22);
+    c.lineTo(14, -13);
+    c.lineTo(22, -15);
+    c.lineTo(30, 11);
+    c.lineTo(36, -22);
+    c.quadraticCurveTo(0, -50, -36, -22);
+    c.closePath();
+    c.fill();
+
+    c.strokeStyle = "#8c4a27";
+    c.lineWidth = 2.8;
+    c.beginPath();
+    c.moveTo(1, -42);
+    c.bezierCurveTo(-9, -58, 3, -65, 5, -53);
+    c.bezierCurveTo(7, -65, 19, -56, 7, -42);
+    c.stroke();
+
+    if (outfit.hat) {
+      c.fillStyle = outfit.hat;
+      c.beginPath();
+      c.ellipse(3, -42, 34, 10.5, -0.14, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = "#ffffff";
+      c.beginPath();
+      c.ellipse(23, -51, 10.5, 4.5, -0.45, 0, Math.PI * 2);
+      c.fill();
+    }
+
+    c.save();
+    c.translate(32, 62);
+    c.rotate(-0.32);
+    c.fillStyle = outfit.wand === "dream" ? "#f4f7ff" : "#b52848";
+    c.fillRect(-2.8, -38, 5.6, 76);
+    c.fillStyle = "#ffd166";
+    c.fillRect(-4.5, -20, 9, 4.5);
+    if (outfit.wand === "seal") {
+      c.beginPath();
+      c.moveTo(0, -38);
+      c.lineTo(-15, -49);
+      c.lineTo(-6, -33);
+      c.lineTo(12, -37);
+      c.closePath();
+      c.fill();
+    } else if (outfit.wand === "star") {
+      c.beginPath();
+      c.arc(0, -42, 9.5, 0, Math.PI * 2);
+      c.fill();
+    } else {
+      c.strokeStyle = "#72efdd";
+      c.lineWidth = 2.5;
+      c.beginPath();
+      c.arc(0, -42, 9.5, 0, Math.PI * 2);
+      c.stroke();
+    }
+    c.restore();
+
+    c.restore();
+  }
+
+  /* ケルベロス（ケロちゃん）＆各キャラクター固有外見レンダラー */
+  function drawPilotPortrait(c, cx, cy, scale, pilotId) {
+    c.save();
+    c.translate(cx, cy);
+    c.scale(scale, scale);
+
+    if (pilotId === "kero") {
+      c.translate(0, 26);
+
+      c.fillStyle = "#facc15";
+      c.beginPath();
+      c.moveTo(-14, -4);
+      c.lineTo(-40, -24);
+      c.lineTo(-33, -5);
+      c.lineTo(-42, 4);
+      c.lineTo(-16, 5);
+      c.closePath();
+      c.fill();
+
+      c.beginPath();
+      c.moveTo(14, -4);
+      c.lineTo(40, -24);
+      c.lineTo(33, -5);
+      c.lineTo(42, 4);
+      c.lineTo(16, 5);
+      c.closePath();
+      c.fill();
+
+      c.fillStyle = "#f59e0b";
+      c.beginPath();
+      c.ellipse(0, 12, 22, 17, 0, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = "#fef3c7";
+      c.beginPath();
+      c.ellipse(0, 15, 13, 10.5, 0, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = "#f59e0b";
+      c.beginPath();
+      c.ellipse(-18, 12, 6.5, 4.8, -0.35, 0, Math.PI * 2);
+      c.fill();
+
+      c.beginPath();
+      c.ellipse(18, 12, 6.5, 4.8, 0.35, 0, Math.PI * 2);
+      c.fill();
+
+      c.beginPath();
+      c.ellipse(-11, 28, 7.5, 4.8, 0, 0, Math.PI * 2);
+      c.fill();
+
+      c.beginPath();
+      c.ellipse(11, 28, 7.5, 4.8, 0, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = "#dc2626";
+      c.fillRect(-16, -2, 32, 6);
+      c.fillStyle = "#facc15";
+      c.beginPath();
+      c.arc(0, 5, 5.5, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = "#f59e0b";
+      c.beginPath();
+      c.ellipse(-16, -33, 6.5, 10.5, -0.35, 0, Math.PI * 2);
+      c.fill();
+
+      c.beginPath();
+      c.ellipse(16, -33, 6.5, 10.5, 0.35, 0, Math.PI * 2);
+      c.fill();
+
+      c.beginPath();
+      c.ellipse(0, -18, 25, 19, 0, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = "rgba(251, 113, 133, 0.35)";
+      c.beginPath();
+      c.ellipse(-15, -14, 5, 3, 0, 0, Math.PI * 2);
+      c.fill();
+
+      c.beginPath();
+      c.ellipse(15, -14, 5, 3, 0, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = "#1f2937";
+      c.beginPath();
+      c.arc(-9.5, -20, 4, 0, Math.PI * 2);
+      c.fill();
+
+      c.beginPath();
+      c.arc(9.5, -20, 4, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = "#ffffff";
+      c.beginPath();
+      c.arc(-10.8, -21.5, 1.5, 0, Math.PI * 2);
+      c.fill();
+
+      c.beginPath();
+      c.arc(8.2, -21.5, 1.5, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = "#7c2d12";
+      c.beginPath();
+      c.ellipse(0, -15.5, 2.8, 2, 0, 0, Math.PI * 2);
+      c.fill();
+
+      c.strokeStyle = "#7c2d12";
+      c.lineWidth = 2;
+      c.lineCap = "round";
+      c.beginPath();
+      c.arc(-3.5, -12.5, 3.5, 0.1 * Math.PI, 0.9 * Math.PI);
+      c.stroke();
+
+      c.beginPath();
+      c.arc(3.5, -12.5, 3.5, 0.1 * Math.PI, 0.9 * Math.PI);
+      c.stroke();
+    } else if (pilotId === "amuro") {
+      c.fillStyle = "#f2cbb0";
+      c.fillRect(-9, 14, 18, 22);
+
+      c.fillStyle = "#f8fafc";
+      c.beginPath();
+      c.moveTo(-24, 34);
+      c.lineTo(24, 34);
+      c.lineTo(42, 108);
+      c.lineTo(-42, 108);
+      c.closePath();
+      c.fill();
+
+      c.fillStyle = "#2563eb";
+      c.beginPath();
+      c.moveTo(-24, 34);
+      c.lineTo(-10, 56);
+      c.lineTo(10, 56);
+      c.lineTo(24, 34);
+      c.lineTo(14, 34);
+      c.lineTo(0, 47);
+      c.lineTo(-14, 34);
+      c.closePath();
+      c.fill();
+
+      c.fillStyle = "#ef4444";
+      c.fillRect(-16, 62, 32, 6);
+
+      c.strokeStyle = "#f8fafc";
+      c.lineWidth = 10;
+      c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(-24, 42);
+      c.lineTo(-36, 72);
+      c.moveTo(24, 42);
+      c.lineTo(36, 72);
+      c.stroke();
+
+      c.fillStyle = "#f2cbb0";
+      c.beginPath();
+      c.moveTo(-31, -22);
+      c.lineTo(-27, 9);
+      c.lineTo(0, 23);
+      c.lineTo(27, 9);
+      c.lineTo(31, -22);
+      c.quadraticCurveTo(0, -45, -31, -22);
+      c.closePath();
+      c.fill();
+
+      c.fillStyle = "#ffffff";
+      c.fillRect(-20, -11, 12, 7);
+      c.fillRect(8, -11, 12, 7);
+      c.fillStyle = "#4a2c18";
+      c.beginPath();
+      c.arc(-14, -7.5, 3.6, 0, Math.PI * 2);
+      c.arc(14, -7.5, 3.6, 0, Math.PI * 2);
+      c.fill();
+
+      c.strokeStyle = "#5c3419";
+      c.lineWidth = 2.2;
+      c.beginPath();
+      c.moveTo(-21, -17);
+      c.lineTo(-8, -14);
+      c.moveTo(21, -17);
+      c.lineTo(8, -14);
+      c.stroke();
+
+      c.strokeStyle = "#8d4b3b";
+      c.lineWidth = 1.8;
+      c.beginPath();
+      c.moveTo(-5, 12);
+      c.lineTo(5, 11.5);
+      c.stroke();
+
+      c.fillStyle = "#6e3d20";
+      c.beginPath();
+      c.moveTo(-35, -18);
+      c.bezierCurveTo(-44, -32, -32, -52, -16, -48);
+      c.bezierCurveTo(-8, -58, 10, -58, 18, -48);
+      c.bezierCurveTo(34, -52, 44, -32, 35, -18);
+      c.lineTo(28, -24);
+      c.lineTo(18, -14);
+      c.lineTo(8, -23);
+      c.lineTo(-4, -13);
+      c.lineTo(-16, -23);
+      c.lineTo(-27, -14);
+      c.closePath();
+      c.fill();
+    } else if (pilotId === "char") {
+      c.fillStyle = "#f2cbb0";
+      c.fillRect(-9, 14, 18, 22);
+
+      c.fillStyle = "#c81e2b";
+      c.beginPath();
+      c.moveTo(-24, 34);
+      c.lineTo(24, 34);
+      c.lineTo(44, 108);
+      c.lineTo(-44, 108);
+      c.closePath();
+      c.fill();
+
+      c.fillStyle = "#991b1b";
+      c.fillRect(-18, 30, 36, 13);
+      c.strokeStyle = "#facc15";
+      c.lineWidth = 2.4;
+      c.strokeRect(-18, 30, 36, 13);
+      c.beginPath();
+      c.moveTo(0, 43);
+      c.lineTo(0, 108);
+      c.stroke();
+
+      c.fillStyle = "#f2cbb0";
+      c.beginPath();
+      c.moveTo(-31, -22);
+      c.lineTo(-27, 9);
+      c.lineTo(0, 23);
+      c.lineTo(27, 9);
+      c.lineTo(31, -22);
+      c.quadraticCurveTo(0, -45, -31, -22);
+      c.closePath();
+      c.fill();
+
+      c.fillStyle = "#f8fafc";
+      c.strokeStyle = "#cbd5e1";
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.moveTo(-28, -13);
+      c.lineTo(28, -13);
+      c.lineTo(25, -2);
+      c.lineTo(4, 2);
+      c.lineTo(0, -2);
+      c.lineTo(-4, 2);
+      c.lineTo(-25, -2);
+      c.closePath();
+      c.fill();
+      c.stroke();
+
+      c.fillStyle = "#1e3a8a";
+      c.beginPath();
+      c.ellipse(-13, -7.5, 4.5, 2.5, 0, 0, Math.PI * 2);
+      c.ellipse(13, -7.5, 4.5, 2.5, 0, 0, Math.PI * 2);
+      c.fill();
+
+      c.strokeStyle = "#8d4b3b";
+      c.lineWidth = 1.8;
+      c.beginPath();
+      c.moveTo(-5, 13);
+      c.lineTo(5, 12.5);
+      c.stroke();
+
+      c.fillStyle = "#f5d061";
+      c.beginPath();
+      c.moveTo(-34, -18);
+      c.bezierCurveTo(-36, -46, -8, -54, 22, -46);
+      c.bezierCurveTo(36, -42, 38, -22, 34, -10);
+      c.lineTo(24, -22);
+      c.lineTo(12, -16);
+      c.lineTo(-2, -23);
+      c.lineTo(-18, -15);
+      c.lineTo(-34, -10);
+      c.closePath();
+      c.fill();
+    } else if (pilotId === "haman") {
+      c.fillStyle = "#b83276";
+      c.beginPath();
+      c.moveTo(-24, -36);
+      c.bezierCurveTo(-56, -34, -64, 4, -44, 22);
+      c.lineTo(-28, 12);
+      c.lineTo(28, 12);
+      c.lineTo(44, 22);
+      c.bezierCurveTo(64, 4, 56, -34, 24, -36);
+      c.closePath();
+      c.fill();
+
+      c.fillStyle = "#d95397";
+      c.beginPath();
+      c.moveTo(-20, -34);
+      c.bezierCurveTo(-44, -28, -48, 2, -34, 15);
+      c.lineTo(-20, 4);
+      c.moveTo(20, -34);
+      c.bezierCurveTo(44, -28, 48, 2, 34, 15);
+      c.lineTo(20, 4);
+      c.closePath();
+      c.fill();
+
+      c.fillStyle = "#f5d5c6";
+      c.fillRect(-8, 14, 16, 22);
+
+      c.fillStyle = "#2b1945";
+      c.beginPath();
+      c.moveTo(-22, 34);
+      c.lineTo(22, 34);
+      c.lineTo(40, 108);
+      c.lineTo(-40, 108);
+      c.closePath();
+      c.fill();
+
+      c.fillStyle = "#b83276";
+      c.beginPath();
+      c.moveTo(-22, 34);
+      c.lineTo(0, 54);
+      c.lineTo(22, 34);
+      c.closePath();
+      c.fill();
+
+      c.strokeStyle = "#facc15";
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(-22, 34);
+      c.lineTo(0, 54);
+      c.lineTo(22, 34);
+      c.stroke();
+
+      c.fillStyle = "#f5d5c6";
+      c.beginPath();
+      c.moveTo(-29, -22);
+      c.lineTo(-25, 9);
+      c.lineTo(0, 23);
+      c.lineTo(25, 9);
+      c.lineTo(29, -22);
+      c.quadraticCurveTo(0, -44, -29, -22);
+      c.closePath();
+      c.fill();
+
+      c.fillStyle = "#ffffff";
+      c.fillRect(-19, -11, 11, 7.5);
+      c.fillRect(8, -11, 11, 7.5);
+      c.fillStyle = "#9d174d";
+      c.beginPath();
+      c.arc(-13.5, -7.2, 3.6, 0, Math.PI * 2);
+      c.arc(13.5, -7.2, 3.6, 0, Math.PI * 2);
+      c.fill();
+
+      c.strokeStyle = "#831843";
+      c.lineWidth = 2.2;
+      c.beginPath();
+      c.moveTo(-20, -17);
+      c.lineTo(-8, -14);
+      c.moveTo(20, -17);
+      c.lineTo(8, -14);
+      c.stroke();
+
+      c.strokeStyle = "#b91c1c";
+      c.lineWidth = 1.9;
+      c.beginPath();
+      c.moveTo(-4.5, 12.5);
+      c.lineTo(4.5, 12);
+      c.stroke();
+
+      c.fillStyle = "#b83276";
+      c.beginPath();
+      c.moveTo(-31, -22);
+      c.lineTo(-27, -44);
+      c.lineTo(0, -50);
+      c.lineTo(27, -44);
+      c.lineTo(31, -22);
+      c.lineTo(29, 8);
+      c.lineTo(22, -15);
+      c.lineTo(10, -14);
+      c.lineTo(0, -21);
+      c.lineTo(-10, -14);
+      c.lineTo(-22, -15);
+      c.lineTo(-29, 8);
+      c.closePath();
+      c.fill();
+    } else {
+      c.fillStyle = "#f2cbb0";
+      c.fillRect(-9, 14, 18, 22);
+
+      c.fillStyle = "#f8fafc";
+      c.beginPath();
+      c.moveTo(-24, 34);
+      c.lineTo(24, 34);
+      c.lineTo(42, 108);
+      c.lineTo(-42, 108);
+      c.closePath();
+      c.fill();
+
+      c.fillStyle = "#1d4ed8";
+      c.fillRect(-24, 34, 9, 74);
+      c.fillRect(15, 34, 9, 74);
+      c.fillRect(-15, 34, 30, 8);
+
+      c.fillStyle = "#f2cbb0";
+      c.beginPath();
+      c.moveTo(-30, -22);
+      c.lineTo(-26, 9);
+      c.lineTo(0, 23);
+      c.lineTo(26, 9);
+      c.lineTo(30, -22);
+      c.quadraticCurveTo(0, -45, -30, -22);
+      c.closePath();
+      c.fill();
+
+      c.fillStyle = "#ffffff";
+      c.fillRect(-19, -11, 11.5, 7.5);
+      c.fillRect(7.5, -11, 11.5, 7.5);
+      c.fillStyle = "#5b21b6";
+      c.beginPath();
+      c.arc(-13.2, -7.2, 3.6, 0, Math.PI * 2);
+      c.arc(13.2, -7.2, 3.6, 0, Math.PI * 2);
+      c.fill();
+
+      c.strokeStyle = "#5c3419";
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(-20, -17);
+      c.lineTo(-8, -14);
+      c.moveTo(20, -17);
+      c.lineTo(8, -14);
+      c.stroke();
+
+      c.strokeStyle = "#8d4b3b";
+      c.lineWidth = 1.8;
+      c.beginPath();
+      c.moveTo(-4.5, 12.5);
+      c.lineTo(4.5, 12);
+      c.stroke();
+
+      c.fillStyle = "#6b4226";
+      c.beginPath();
+      c.moveTo(-33, -18);
+      c.lineTo(-28, -42);
+      c.lineTo(-10, -48);
+      c.lineTo(10, -48);
+      c.lineTo(28, -42);
+      c.lineTo(33, -18);
+      c.lineTo(25, -24);
+      c.lineTo(18, -12);
+      c.lineTo(10, -22);
+      c.lineTo(0, -13);
+      c.lineTo(-10, -22);
+      c.lineTo(-18, -12);
+      c.lineTo(-25, -24);
+      c.closePath();
+      c.fill();
+    }
+
+    c.restore();
+  }
+
+  /* =========================================================
+     4. ゲーム画面専用：魔法の杖に乗っているさくらちゃん
+  ========================================================= */
+  function drawSakuraRidingWand(c, x, y, stageNum, phase, isFocus, hasShield = false) {
+    c.save();
+    const hoverY = y + Math.sin(phase * 6) * 4.4;
+    c.translate(x, hoverY);
+    c.scale(2, 2);
+
+    if (hasShield) {
+      c.save();
+      c.strokeStyle = "#93c5fd";
+      c.lineWidth = 2.4;
+      c.beginPath();
+      c.arc(0, 2, 24, 0, Math.PI * 2);
+      c.stroke();
+      c.strokeStyle = "rgba(255, 255, 255, 0.55)";
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.arc(0, 2, 27.5, phase * 2, phase * 2 + Math.PI * 1.3);
+      c.stroke();
+      c.restore();
+    }
+
+    const wandType = stageNum === 1 ? "seal" : stageNum === 2 ? "star" : "dream";
+    const dressColor = stageNum === 1 ? "#ff85ba" : stageNum === 2 ? "#7ec8ff" : "#6ee7d8";
+    const trimColor = "#ffffff";
+
+    c.save();
+    c.translate(0, 9);
+    c.rotate(-0.12);
+
+    c.fillStyle = wandType === "dream" ? "#eef6ff" : "#b82546";
+    c.fillRect(-24, -2.5, 48, 5);
+    c.fillStyle = "#ffd166";
+    c.fillRect(-8, -4, 4, 8);
+    c.fillRect(10, -4, 4, 8);
+
+    c.save();
+    c.translate(25, 0);
+    if (wandType === "seal") {
+      c.fillStyle = "#ffd166";
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(10, -8);
+      c.lineTo(6, 0);
+      c.lineTo(10, 8);
+      c.closePath();
+      c.fill();
+    } else if (wandType === "star") {
+      c.fillStyle = "#ffd166";
+      c.beginPath();
+      c.arc(0, 0, 6.5, 0, Math.PI * 2);
+      c.fill();
+    } else {
+      c.strokeStyle = "#72efdd";
+      c.lineWidth = 2.2;
+      c.beginPath();
+      c.arc(0, 0, 6.5, 0, Math.PI * 2);
+      c.stroke();
+    }
+    c.restore();
+
+    const flap = Math.sin(phase * 14) * 0.35;
+    c.save();
+    c.translate(-22, 0);
+    c.rotate(flap);
+    c.fillStyle = "#fff8fb";
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(-10, -8);
+    c.lineTo(-5, 0);
+    c.closePath();
+    c.fill();
+    c.restore();
+
+    c.restore();
+
+    c.fillStyle = "#8c4a27";
+    c.beginPath();
+    c.arc(0, -9, 10.5, Math.PI * 0.8, Math.PI * 2.2);
+    c.lineTo(9.5, 1);
+    c.lineTo(-9.5, 1);
+    c.closePath();
+    c.fill();
+
+    c.fillStyle = "#ffe2d1";
+    c.fillRect(-3, -2, 6, 4);
+
+    c.fillStyle = dressColor;
+    c.beginPath();
+    c.moveTo(-7, 2);
+    c.lineTo(7, 2);
+    c.lineTo(10, 10);
+    c.lineTo(-10, 10);
+    c.closePath();
+    c.fill();
+
+    c.fillStyle = trimColor;
+    c.fillRect(-6, 2, 12, 2.2);
+
+    c.strokeStyle = "#ffe2d1";
+    c.lineWidth = 2.6;
+    c.beginPath();
+    c.moveTo(-6, 4);
+    c.lineTo(-12, 8);
+    c.moveTo(6, 4);
+    c.lineTo(12, 8);
+    c.stroke();
+
+    c.fillStyle = "#ffe2d1";
+    c.beginPath();
+    c.arc(0, -8, 8.2, 0, Math.PI * 2);
+    c.fill();
+
+    c.fillStyle = "#2cb66e";
+    c.beginPath();
+    c.arc(-3.2, -7.5, 2.1, 0, Math.PI * 2);
+    c.arc(3.2, -7.5, 2.1, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = "#ffffff";
+    c.beginPath();
+    c.arc(-3.8, -8.2, 0.8, 0, Math.PI * 2);
+    c.arc(2.6, -8.2, 0.8, 0, Math.PI * 2);
+    c.fill();
+
+    c.fillStyle = "#8c4a27";
+    c.beginPath();
+    c.arc(0, -9, 8.5, Math.PI * 0.95, Math.PI * 2.05);
+    c.closePath();
+    c.fill();
+
+    c.strokeStyle = "#8c4a27";
+    c.lineWidth = 1.6;
+    c.beginPath();
+    c.moveTo(1, -17);
+    c.quadraticCurveTo(-3, -22, 2, -21);
+    c.quadraticCurveTo(6, -22, 2, -17);
+    c.stroke();
+
+    if (isFocus) {
+      c.fillStyle = "#ffffff";
+      c.beginPath();
+      c.arc(0, 9, 4.2, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = "#ff2a55";
+      c.lineWidth = 2;
+      c.beginPath();
+      c.arc(0, 9, 5.4, 0, Math.PI * 2);
+      c.stroke();
+    }
+
+    c.restore();
+  }
+
+  /* =========================================================
+     5. ガンダムMS 固有造形レンダラー
+  ========================================================= */
+  function drawGundamMS(c, msId, x, y, size = 1.0, phase = 0) {
+    c.save();
+    c.translate(x, y + Math.sin(phase * 4) * 3.0);
+    c.scale(size * 2, size * 2);
+
+    switch (msId) {
+      case "zaku2_char": {
+        c.fillStyle = "#b8252a";
+        c.beginPath();
+        c.arc(-22, -4, 11, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = "#ffd166";
+        c.lineWidth = 2.5;
+        c.beginPath();
+        c.moveTo(-32, -4);
+        c.lineTo(-38, -4);
+        c.stroke();
+
+        c.fillStyle = "#9e1c20";
+        c.fillRect(14, -14, 8, 22);
+
+        c.fillStyle = "#c82d32";
+        c.beginPath();
+        c.moveTo(-12, -12);
+        c.lineTo(12, -12);
+        c.lineTo(15, 12);
+        c.lineTo(-15, 12);
+        c.closePath();
+        c.fill();
+
+        c.strokeStyle = "#555";
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(-6, 4);
+        c.lineTo(-8, 16);
+        c.moveTo(6, 4);
+        c.lineTo(8, 16);
+        c.stroke();
+
+        c.fillStyle = "#c82d32";
+        c.beginPath();
+        c.arc(0, -18, 9.5, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = "#ff477e";
+        c.beginPath();
+        c.arc(Math.sin(phase * 3) * 3.5, -18, 3, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = "#ffd166";
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(0, -27);
+        c.lineTo(2, -37);
+        c.stroke();
+
+        c.fillStyle = "#a82025";
+        c.fillRect(-13, 12, 9, 14);
+        c.fillRect(4, 12, 9, 14);
+        break;
+      }
+
+      case "rx78_2": {
+        c.fillStyle = "#f4f6fb";
+        c.fillRect(-25, -11, 13, 11);
+        c.fillRect(12, -11, 13, 11);
+        c.fillStyle = "#2b6cb0";
+        c.fillRect(-25, -11, 13, 4);
+        c.fillRect(12, -11, 13, 4);
+
+        c.fillStyle = "#f4f6fb";
+        c.beginPath();
+        c.moveTo(-11, -11);
+        c.lineTo(11, -11);
+        c.lineTo(14, 11);
+        c.lineTo(-14, 11);
+        c.closePath();
+        c.fill();
+        c.fillStyle = "#d92b2b";
+        c.fillRect(-6, -9, 12, 9);
+        c.fillStyle = "#ffd166";
+        c.fillRect(-13, 9, 26, 4);
+
+        c.fillStyle = "#f4f6fb";
+        c.fillRect(-8, -25, 16, 13);
+        c.fillStyle = "#d92b2b";
+        c.fillRect(-4, -15, 8, 3);
+        c.fillStyle = "#48bb78";
+        c.fillRect(-6, -20, 4, 2.5);
+        c.fillRect(2, -20, 4, 2.5);
+
+        c.strokeStyle = "#ffd166";
+        c.lineWidth = 2.2;
+        c.beginPath();
+        c.moveTo(0, -24);
+        c.lineTo(-13, -34);
+        c.moveTo(0, -24);
+        c.lineTo(13, -34);
+        c.stroke();
+
+        c.fillStyle = "#f4f6fb";
+        c.fillRect(-12, 13, 8, 14);
+        c.fillRect(4, 13, 8, 14);
+        break;
+      }
+
+      case "zeong": {
+        c.fillStyle = "#2d2a32";
+        c.beginPath();
+        c.moveTo(-16, -14);
+        c.lineTo(16, -14);
+        c.lineTo(28, 22);
+        c.lineTo(-28, 22);
+        c.closePath();
+        c.fill();
+
+        c.fillStyle = "#c92a2a";
+        c.fillRect(-12, -12, 24, 16);
+        c.fillStyle = "#ffd166";
+        c.beginPath();
+        c.arc(0, -4, 4, 0, Math.PI * 2);
+        c.fill();
+
+        c.fillStyle = "#c92a2a";
+        c.fillRect(-8, -26, 16, 12);
+        c.fillStyle = "#ff477e";
+        c.fillRect(-5, -22, 10, 3);
+
+        const spread = 24 + Math.sin(phase * 3) * 5;
+        c.strokeStyle = "#ffd166";
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.moveTo(-16, -6);
+        c.lineTo(-spread, 8);
+        c.moveTo(16, -6);
+        c.lineTo(spread, 8);
+        c.stroke();
+
+        c.fillStyle = "#c92a2a";
+        c.beginPath();
+        c.arc(-spread, 12, 6, 0, Math.PI * 2);
+        c.arc(spread, 12, 6, 0, Math.PI * 2);
+        c.fill();
+        break;
+      }
+
+      case "qubeley": {
+        c.fillStyle = "#f7f3f9";
+        c.beginPath();
+        c.moveTo(-10, -10);
+        c.lineTo(-34, -22);
+        c.lineTo(-38, 6);
+        c.lineTo(-14, 10);
+        c.closePath();
+        c.fill();
+
+        c.beginPath();
+        c.moveTo(10, -10);
+        c.lineTo(34, -22);
+        c.lineTo(38, 6);
+        c.lineTo(14, 10);
+        c.closePath();
+        c.fill();
+
+        c.fillStyle = "#f472b6";
+        c.beginPath();
+        c.arc(-26, -6, 6, 0, Math.PI * 2);
+        c.arc(26, -6, 6, 0, Math.PI * 2);
+        c.fill();
+
+        c.fillStyle = "#f7f3f9";
+        c.beginPath();
+        c.moveTo(-10, -12);
+        c.lineTo(10, -12);
+        c.lineTo(12, 18);
+        c.lineTo(-12, 18);
+        c.closePath();
+        c.fill();
+
+        c.fillStyle = "#f472b6";
+        c.fillRect(-6, -24, 12, 11);
+        c.fillStyle = "#4fd1c5";
+        c.fillRect(-4, -20, 8, 2.5);
+        break;
+      }
+
+      case "zeta": {
+        c.strokeStyle = "#3182ce";
+        c.lineWidth = 4;
+        c.beginPath();
+        c.moveTo(0, -14);
+        c.lineTo(0, 26);
+        c.stroke();
+
+        c.fillStyle = "#3182ce";
+        c.beginPath();
+        c.moveTo(-12, -10);
+        c.lineTo(-28, -4);
+        c.lineTo(-24, 8);
+        c.lineTo(-10, 6);
+        c.closePath();
+        c.fill();
+
+        c.beginPath();
+        c.moveTo(12, -10);
+        c.lineTo(28, -4);
+        c.lineTo(24, 8);
+        c.lineTo(10, 6);
+        c.closePath();
+        c.fill();
+
+        c.fillStyle = "#f8fafc";
+        c.fillRect(-9, -8, 18, 20);
+        c.fillStyle = "#e53e3e";
+        c.fillRect(-5, -6, 10, 8);
+
+        c.fillStyle = "#f8fafc";
+        c.beginPath();
+        c.moveTo(-7, -14);
+        c.lineTo(0, -28);
+        c.lineTo(7, -14);
+        c.closePath();
+        c.fill();
+
+        c.strokeStyle = "#ffd166";
+        c.lineWidth = 2.2;
+        c.beginPath();
+        c.moveTo(0, -24);
+        c.lineTo(-14, -36);
+        c.moveTo(0, -24);
+        c.lineTo(14, -36);
+        c.stroke();
+        break;
+      }
+
+      case "nu": {
+        c.fillStyle = "#1e2028";
+        for (let i = 0; i < 6; i++) {
+          const ox = -14 - i * 4.5;
+          const oy = -14 - i * 3.5;
+          c.save();
+          c.translate(ox, oy);
+          c.rotate(-0.55);
+          c.fillRect(-3, -12, 6, 20);
+          c.restore();
+        }
+
+        c.fillStyle = "#f8fafc";
+        c.fillRect(-22, -10, 11, 11);
+        c.fillRect(11, -10, 11, 11);
+        c.fillStyle = "#1e2028";
+        c.fillRect(-10, -10, 20, 22);
+        c.fillStyle = "#ffd166";
+        c.fillRect(-4, -8, 8, 5);
+
+        c.fillStyle = "#f8fafc";
+        c.fillRect(-7, -24, 14, 12);
+        c.fillStyle = "#e53e3e";
+        c.fillRect(-3, -14, 6, 2.5);
+        c.strokeStyle = "#ffd166";
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(0, -23);
+        c.lineTo(-12, -33);
+        c.moveTo(0, -23);
+        c.lineTo(12, -33);
+        c.stroke();
+        break;
+      }
+
+      case "epyon": {
+        c.fillStyle = "#b91c1c";
+        c.beginPath();
+        c.moveTo(-10, -8);
+        c.lineTo(-36, -24);
+        c.lineTo(-26, 14);
+        c.lineTo(-10, 8);
+        c.closePath();
+        c.fill();
+
+        c.beginPath();
+        c.moveTo(10, -8);
+        c.lineTo(36, -24);
+        c.lineTo(26, 14);
+        c.lineTo(10, 8);
+        c.closePath();
+        c.fill();
+
+        c.fillStyle = "#18181b";
+        c.beginPath();
+        c.moveTo(-11, -10);
+        c.lineTo(11, -10);
+        c.lineTo(13, 18);
+        c.lineTo(-13, 18);
+        c.closePath();
+        c.fill();
+
+        c.fillStyle = "#f59e0b";
+        c.beginPath();
+        c.moveTo(0, -22);
+        c.lineTo(-15, -36);
+        c.lineTo(-3, -24);
+        c.lineTo(0, -38);
+        c.lineTo(3, -24);
+        c.lineTo(15, -36);
+        c.closePath();
+        c.fill();
+
+        c.strokeStyle = "#fb7185";
+        c.lineWidth = 2.5;
+        c.beginPath();
+        c.moveTo(18, 4);
+        c.quadraticCurveTo(34, 18, 22, 30);
+        c.stroke();
+        break;
+      }
+
+      case "unicorn": {
+        c.fillStyle = "#f8fafc";
+        c.fillRect(-23, -11, 12, 12);
+        c.fillRect(11, -11, 12, 12);
+        c.fillRect(-10, -11, 20, 24);
+
+        c.fillStyle = "#ff2a55";
+        c.fillRect(-2, -10, 4, 22);
+        c.fillRect(-18, -6, 6, 3);
+        c.fillRect(12, -6, 6, 3);
+
+        c.fillStyle = "#f8fafc";
+        c.fillRect(-7, -24, 14, 12);
+        c.fillStyle = "#ff2a55";
+        c.beginPath();
+        c.moveTo(-2, -24);
+        c.lineTo(0, -40);
+        c.lineTo(2, -24);
+        c.closePath();
+        c.fill();
+        break;
+      }
+
+      case "sfreedom":
+      default: {
+        c.fillStyle = "#e2e8f0";
+        const wingAngles = [-0.9, -0.55, -0.25, 0.05];
+        wingAngles.forEach(ang => {
+          c.save();
+          c.translate(-12, -8);
+          c.rotate(ang);
+          c.fillRect(-24, -2.5, 24, 5);
+          c.restore();
+
+          c.save();
+          c.translate(12, -8);
+          c.rotate(-ang);
+          c.fillRect(0, -2.5, 24, 5);
+          c.restore();
+        });
+
+        c.fillStyle = "#f8fafc";
+        c.fillRect(-10, -10, 20, 22);
+        c.fillStyle = "#1d4ed8";
+        c.fillRect(-7, -8, 14, 9);
+        c.fillStyle = "#f59e0b";
+        c.fillRect(-6, 1, 12, 4);
+
+        c.fillStyle = "#f8fafc";
+        c.fillRect(-7, -23, 14, 11);
+        c.strokeStyle = "#f59e0b";
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(0, -22);
+        c.lineTo(-13, -33);
+        c.moveTo(0, -22);
+        c.lineTo(13, -33);
+        c.stroke();
+        break;
+      }
+    }
+
+    c.restore();
+  }
+
+  /* =========================================================
+     6. ストーリー・ADVスクリプト
+  ========================================================= */
+  const STORY = {
+    globalIntro: [
+      { speaker: "木之本 桜", tag: "全体オープニング", expr: "normal", left: "sakura", right: "kero",
+        text: "ほぇっ……？ 空の向こうに、見たこともない金属の巨人と光の弾幕が開いているよ……！" },
+      { speaker: "ケルベロス", tag: "全体オープニング", expr: "determined", left: "sakura", right: "kero",
+        text: "さくら！ あれは異界の『モビルスーツ』や！ 魔力とも違うけど、放っておくと友枝の町が大変なことになるで！" },
+      { speaker: "木之本 桜", tag: "全体オープニング", expr: "determined", left: "sakura", right: "kero",
+        text: "絶対だいじょうぶだよ、ケロちゃん！ 封印の鍵が導く力と、みんなの想いがあれば、きっと止められる！" }
+    ],
+    stageIntro: {
+      1: [
+        { speaker: "シャア・アズナブル", tag: "STAGE 1 クロウカード編", expr: "normal", left: "sakura", right: "char",
+          text: "赤い彗星のザク、そしてRX-78とジオング……。少女よ、戦場の重みを知らずに空を舞うか。" },
+        { speaker: "木之本 桜", tag: "STAGE 1 クロウカード編", expr: "determined", left: "sakura", right: "char",
+          text: "戦うためじゃない、みんなを守るため！ いくよ、クロウカードのみんな！" }
+      ],
+      2: [
+        { speaker: "ハマーン・カーン", tag: "STAGE 2 さくらカード編", expr: "normal", left: "sakura", right: "haman",
+          text: "星の魔力に目覚めたか。だがキュベレイのファンネル、Zやνの光の翼の前でその幻想が保てるかな？" },
+        { speaker: "木之本 桜", tag: "STAGE 2 さくらカード編", expr: "determined", left: "sakura", right: "haman",
+          text: "これは幻想なんかじゃない！ 私の星の力と、さくらカードのみんなと一緒なら負けないよ！" }
+      ],
+      3: [
+        { speaker: "キラ・ヤマト", tag: "STAGE 3 クリアカード編", expr: "worried", left: "sakura", right: "kira",
+          text: "……ごめん、さくらちゃん。透明な力が生む歪みを止めるには、僕たちも全力で向かわなきゃいけないんだ。" },
+        { speaker: "木之本 桜", tag: "STAGE 3 クリアカード編", expr: "determined", left: "sakura", right: "kira",
+          text: "キラさんの気持ち、ちゃんと伝わるよ。夢の杖とクリアカードで、全部やさしく受け止めてみせる！" }
+      ]
+    },
+    stageClear: {
+      1: [
+        { speaker: "木之本 桜", tag: "STAGE 1 クリア", expr: "normal", left: "sakura", right: "amuro",
+          text: "ふぅ……なんとか乗り切れた！ アムロさん、まだ次の気配が近づいてくる……。" },
+        { speaker: "アムロ・レイ", tag: "STAGE 1 クリア", expr: "normal", left: "sakura", right: "amuro",
+          text: "すごい反応速度だ、さくらちゃん……。君の持つカードの光は、まだ先へ進もうとしている。" }
+      ],
+      2: [
+        { speaker: "木之本 桜", tag: "STAGE 2 クリア", expr: "determined", left: "sakura", right: "haman",
+          text: "さくらカードのみんな、ありがとう！ だけど空に、まだ透明な新しい力が……！" },
+        { speaker: "ハマーン・カーン", tag: "STAGE 2 クリア", expr: "normal", left: "sakura", right: "haman",
+          text: "見事だ。だが真の試練は、形なき透明の力を統べる最終局面にある。" }
+      ],
+      3: [
+        { speaker: "木之本 桜", tag: "STAGE 3 クリア", expr: "normal", left: "sakura", right: "kira",
+          text: "届いた……！ 透明だったカードが、みんなとつながる光になったよ！" },
+        { speaker: "キラ・ヤマト", tag: "STAGE 3 クリア", expr: "normal", left: "sakura", right: "kira",
+          text: "うん……もう戦わなくていい。君の優しさが、この空を守り抜いたんだ。" }
+      ]
+    },
+    stageBadEnd: {
+      1: [
+        { speaker: "シャア・アズナブル", tag: "STAGE 1 BAD END", expr: "normal", left: "sakura", right: "char",
+          text: "動きが止まったな。弾幕の隙間を読むには、まだ覚悟が足りなかったようだ。" },
+        { speaker: "木之本 桜", tag: "STAGE 1 BAD END", expr: "worried", left: "sakura", right: "kero",
+          text: "うっ……ごめんね、ケロちゃん……。もう一回、立ち上がってやり直すよ……！" }
+      ],
+      2: [
+        { speaker: "ハマーン・カーン", tag: "STAGE 2 BAD END", expr: "normal", left: "sakura", right: "haman",
+          text: "星を名乗るには、まだ力が散漫すぎる。ここで潰える運命か。" },
+        { speaker: "木之本 桜", tag: "STAGE 2 BAD END", expr: "worried", left: "sakura", right: "kero",
+          text: "さくらカード……まだ諦めない。もう一度、星の杖を握りしめるよ……！" }
+      ],
+      3: [
+        { speaker: "キラ・ヤマト", tag: "STAGE 3 BAD END", expr: "worried", left: "sakura", right: "kira",
+          text: "危ないっ、さくらちゃん！ ……力が強すぎて、このままじゃ……！" },
+        { speaker: "木之本 桜", tag: "STAGE 3 BAD END", expr: "worried", left: "sakura", right: "kero",
+          text: "夢が消えちゃいそう……でも、絶対に諦めない。もう一度、最初から……！" }
+      ]
+    },
+    globalEnding: [
+      { speaker: "木之本 桜", tag: "グランドエンディング（クリアカード編）", expr: "normal", left: "sakura", right: "kero",
+        text: "クロウカードも、さくらカードも、クリアカードも……そして空の向こうのたくさんの出会いも。" },
+      { speaker: "ケルベロス", tag: "グランドエンディング（クリアカード編）", expr: "normal", left: "sakura", right: "kero",
+        text: "ほんまによくやったな、さくら！ ほら、知世ちゃんもビデオ回しっぱなしやで！" },
+      { speaker: "木之本 桜", tag: "グランドエンディング（クリアカード編）", expr: "normal", left: "sakura", right: "kero",
+        text: "みんながいてくれるから、どんな空でも飛んでいける。……絶対だいじょうぶだよ！" }
+    ]
+  };
+
+  /* =========================================================
+     7. 各ステージ6種のカード定義
+  ========================================================= */
+  const STAGE_CARDS = {
+    1: [
+      { id: "c_wind", short: "風", fullName: "風：全カード吸引＆疾風ブースト", fx: "wind", color: "#6ee7b7", desc: "全アイテム吸引＋移動速度UP＋弾消去" },
+      { id: "c_fire", short: "火", fullName: "火：広域焼夷＆火力強化", fx: "fire", color: "#fb7185", desc: "全体火炎ダメージ＋6秒間ショット威力1.4倍" },
+      { id: "c_sword", short: "剣", fullName: "剣：銀の斬撃波＆ボス特効", fx: "sword", color: "#e2e8f0", desc: "銀閃光でボス・中ボスに大ダメージ" },
+      { id: "c_thunder", short: "雷", fullName: "雷：落雷＆敵弾発射遅延", fx: "thunder", color: "#fde047", desc: "電撃ダメージ＋5.5秒間敵の射撃間隔大幅遅延" },
+      { id: "c_shield", short: "盾", fullName: "盾：6秒間多重シールド展開", fx: "shield", color: "#93c5fd", desc: "6秒間の完全防御バリア＋弾消去" },
+      { id: "c_arrow", short: "矢", fullName: "矢：貫通光の矢の雨", fx: "arrow", color: "#f9a8d4", desc: "縦貫通光矢が連続ヒット＋弾消去" }
+    ],
+    2: [
+      { id: "s_wind", short: "風", fullName: "風：星風旋回＆全カード吸引", fx: "wind", color: "#72efdd", desc: "全アイテム吸引＋移動速度UP＋弾消去" },
+      { id: "s_fire", short: "火", fullName: "火：星炎爆裂＆ショット強化", fx: "fire", color: "#ff7eb6", desc: "全体炎ダメージ＋6秒間ショット威力1.4倍" },
+      { id: "s_sword", short: "剣", fullName: "剣：銀の星剣一閃", fx: "sword", color: "#f1f5f9", desc: "銀剣でボス・中ボスに高単体ダメージ" },
+      { id: "s_thunder", short: "雷", fullName: "雷：星雷麻痺フィールド", fx: "thunder", color: "#facc15", desc: "電撃ダメージ＋5.5秒間敵弾発射を遅延" },
+      { id: "s_light", short: "光", fullName: "光：聖光グレイズ＆全回収", fx: "light", color: "#fef08a", desc: "全アイテム吸引＋GRAZE+18＆スコアボーナス" },
+      { id: "s_dark", short: "闇", fullName: "闇：深淵の帳（敵弾減速）", fx: "dark", color: "#c084fc", desc: "闇ダメージ＋5秒間敵弾速度を大幅低下" }
+    ],
+    3: [
+      { id: "c_gale", short: "ゲイル", fullName: "ゲイル：疾風渦巻＆全カード吸引", fx: "wind", color: "#72efdd", desc: "全アイテム吸引＋移動速度UP＋弾消去" },
+      { id: "c_aqua", short: "アクア", fullName: "アクア：清流の奔流＆PWR上昇", fx: "water", color: "#38bdf8", desc: "水流ダメージ＋PWR+0.25上昇＋弾消去" },
+      { id: "c_reflect", short: "反射", fullName: "リフレクト：鏡面結界＆残機支援", fx: "reflect", color: "#a5f3fc", desc: "5.5秒防御＋残機3未満なら残機アイテム出現" },
+      { id: "c_grav", short: "重力", fullName: "グラビテーション：重力圧壊", fx: "gravity", color: "#e879f9", desc: "重圧大ダメージ＋5秒間敵弾減速" },
+      { id: "c_labyrinth", short: "迷路", fullName: "ラビリンス：銀の迷宮刃", fx: "sword", color: "#e2e8f0", desc: "銀の迷宮刃で全敵＆ボスに連続斬撃" },
+      { id: "c_siege", short: "包囲", fullName: "シージュ：包囲光輪＆スコア増幅", fx: "light", color: "#86efac", desc: "包囲光ダメージ＋GRAZE+20＆全アイテム吸引" }
+    ]
+  };
+
+  const SHOT_TYPES = [
+    { id: "spread", label: "SPREAD", name: "広域さくら弾" },
+    { id: "laser", label: "LASER", name: "貫通集中光線" },
+    { id: "star", label: "STAR", name: "星弾ツイン連射" }
+  ];
+
+  const STAGES = {
+    1: {
+      num: 1,
+      title: "STAGE 1: クロウカード編",
+      cardCategory: "クロウ",
+      bgm: "stg1",
+      sakuraForm: "クロウカード編（封印の杖・ピンクドレス）",
+      waves: [
+        { time: 1.0, ms: "zaku2_char", count: 4, hp: 150, pattern: "aimedRing", score: 1800 },
+        { time: 5.5, ms: "rx78_2", count: 3, hp: 200, pattern: "spiral", score: 2600 },
+        { time: 10.0, ms: "zaku2_char", count: 5, hp: 180, pattern: "waveFan", score: 3000 }
+      ],
+      midBoss: {
+        time: 14.5,
+        ms: "rx78_2",
+        name: "RX-78-2 ガンダム（アムロ・レイ）",
+        hp: 2900,
+        duration: 45,
+        cardName: "クロウカード「盾（シールド）・光弾結界」"
+      },
+      postMidWaves: [
+        { time: 16.0, ms: "zaku2_char", count: 5, hp: 195, pattern: "aimedRing", score: 3200 },
+        { time: 20.0, ms: "rx78_2", count: 4, hp: 230, pattern: "spiral", score: 3800 }
+      ],
+      boss: {
+        time: 24.5,
+        ms: "zeong",
+        name: "MSN-02 ジオング（シャア＆連邦の残影）",
+        hp: 10800,
+        phases: [
+          { name: "通常弾幕 I", hpRatio: 0.72, time: 45, pattern: "zeongNormal1" },
+          { name: "クロウカード「火（ファイアリー）・有線弾幕」", hpRatio: 0.45, time: 55, card: true, pattern: "zeongSpell1" },
+          { name: "通常弾幕 II", hpRatio: 0.22, time: 45, pattern: "zeongNormal2" },
+          { name: "クロウカード「風（ウィンディ）・全天周嵐」", hpRatio: 0.0, time: 60, card: true, pattern: "zeongSpell2" }
+        ]
+      }
+    },
+    2: {
+      num: 2,
+      title: "STAGE 2: さくらカード編",
+      cardCategory: "さくら",
+      bgm: "stg2",
+      sakuraForm: "さくらカード編（星の杖・星天使衣装）",
+      waves: [
+        { time: 1.0, ms: "qubeley", count: 4, hp: 240, pattern: "flowerRing", score: 3200 },
+        { time: 5.5, ms: "zeta", count: 3, hp: 300, pattern: "aimedRing", score: 4000 },
+        { time: 10.0, ms: "qubeley", count: 5, hp: 270, pattern: "spiral", score: 4500 }
+      ],
+      midBoss: {
+        time: 14.5,
+        ms: "zeta",
+        name: "MSZ-006 Ζガンダム（カミーユ・ビダン）",
+        hp: 4200,
+        duration: 50,
+        cardName: "さくらカード「雷（サンダー）・バイオ光波」"
+      },
+      postMidWaves: [
+        { time: 16.0, ms: "zeta", count: 4, hp: 320, pattern: "waveFan", score: 4600 },
+        { time: 20.0, ms: "qubeley", count: 5, hp: 310, pattern: "flowerRing", score: 5000 }
+      ],
+      boss: {
+        time: 24.5,
+        ms: "nu",
+        name: "RX-93 νガンダム＆キュベレイ（ハマーン＆アムロ）",
+        hp: 14800,
+        phases: [
+          { name: "通常弾幕 I", hpRatio: 0.74, time: 50, pattern: "nuNormal1" },
+          { name: "さくらカード「火（ファイアリー）・ファンネル陣」", hpRatio: 0.48, time: 60, card: true, pattern: "nuSpell1" },
+          { name: "通常弾幕 II", hpRatio: 0.24, time: 50, pattern: "nuNormal2" },
+          { name: "さくらカード「雷（サンダー）・星光螺旋」", hpRatio: 0.0, time: 65, card: true, pattern: "nuSpell2" }
+        ]
+      }
+    },
+    3: {
+      num: 3,
+      title: "STAGE 3: クリアカード編",
+      cardCategory: "クリア",
+      bgm: "stg3",
+      sakuraForm: "クリアカード編（夢の杖・時計リボン衣装）",
+      waves: [
+        { time: 1.0, ms: "epyon", count: 4, hp: 340, pattern: "spiral", score: 4800 },
+        { time: 5.5, ms: "unicorn", count: 3, hp: 400, pattern: "flowerRing", score: 5600 },
+        { time: 10.0, ms: "epyon", count: 5, hp: 370, pattern: "aimedRing", score: 6200 }
+      ],
+      midBoss: {
+        time: 14.5,
+        ms: "unicorn",
+        name: "RX-0 ユニコーンガンダム（バナージ・リンクス）",
+        hp: 5600,
+        duration: 55,
+        cardName: "クリアカード「リフレクト（REFLECT）・NT-D光波」"
+      },
+      postMidWaves: [
+        { time: 16.0, ms: "unicorn", count: 4, hp: 420, pattern: "spiral", score: 6400 },
+        { time: 20.0, ms: "epyon", count: 5, hp: 410, pattern: "waveFan", score: 7000 }
+      ],
+      boss: {
+        time: 24.5,
+        ms: "sfreedom",
+        name: "ZGMF-X20A ストライクフリーダム（キラ・ヤマト）",
+        hp: 18800,
+        phases: [
+          { name: "通常弾幕 I", hpRatio: 0.76, time: 55, pattern: "sfNormal1" },
+          { name: "クリアカード「ゲイル（GALE）・フルバースト」", hpRatio: 0.50, time: 65, card: true, pattern: "sfSpell1" },
+          { name: "通常弾幕 II", hpRatio: 0.25, time: 55, pattern: "sfNormal2" },
+          { name: "クリアカード「リフレクト（REFLECT）・透明の翼」", hpRatio: 0.0, time: 70, card: true, pattern: "sfSpell2" }
+        ]
+      }
+    }
+  };
+
+  /* =========================================================
+     8. ゲーム状態
+  ========================================================= */
+  function createEmptyInventory() {
+    const inv = {};
+    [1, 2, 3].forEach(st => {
+      STAGE_CARDS[st].forEach(c => {
+        inv[c.id] = 0;
+      });
+    });
+    return inv;
+  }
+
+  const input = {
+    up: false,
+    down: false,
+    left: false,
+    right: false,
+    focus: false,
+    shot: false
+  };
+
+  let game = {
+    mode: "title",
+    stageNum: 1,
+    score: 0,
+    graze: 0,
+    power: 1.5,
+    shotType: "spread",
+    lives: 3,
+    inventory: createEmptyInventory(),
+    stageTime: 0,
+    waveIdx: 0,
+    postWaveIdx: 0,
+    midSpawned: false,
+    bossSpawned: false,
+    player: {
+      x: W * 0.5,
+      y: H * 0.78,
+      hitboxR: 6.8,
+      grazeR: 44,
+      invuln: 0,
+      shieldTimer: 0,
+      speedBoostTimer: 0,
+      shotBoostTimer: 0,
+      shotCd: 0
+    },
+    enemyFireSlowTimer: 0,
+    enemyBulletSlowTimer: 0,
+    bulletsPlayer: [],
+    enemies: [],
+    bulletsEnemy: [],
+    items: [],
+    particles: [],
+    cardFx: null,
+    boss: null,
+    midBoss: null,
+    cardActiveTimer: 0,
+    shakeTimer: 0,
+    advQueue: [],
+    advIndex: 0,
+    advOnDone: null,
+    bgScroll: 0,
+    animPhase: 0
+  };
+
+  function getStageTotalCards(stageNum = game.stageNum) {
+    return (STAGE_CARDS[stageNum] || []).reduce((sum, c) => sum + (game.inventory[c.id] || 0), 0);
+  }
+
+  function renderCardDeckButtons() {
+    const cards = STAGE_CARDS[game.stageNum] || STAGE_CARDS[1];
+    cardDeckBar.innerHTML = "";
+    cards.forEach((c, idx) => {
+      const cnt = game.inventory[c.id] || 0;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "card-slot-btn" + (cnt <= 0 ? " empty" : "");
+      btn.disabled = cnt <= 0;
+      btn.innerHTML = `
+        <span class="card-slot-key">[${idx + 1}]</span>
+        <span>${c.short}</span>
+        <span class="card-slot-count">×${cnt}</span>
+      `;
+      btn.addEventListener("pointerdown", ev => {
+        ev.preventDefault();
+        sfx.ensure();
+        activateSpecificCard(c.id);
+      });
+      cardDeckBar.appendChild(btn);
+    });
+  }
+
+  function showToast(msg, ms = 1800) {
+    stageToastEl.textContent = msg;
+    stageToastEl.style.opacity = "1";
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => {
+      stageToastEl.style.opacity = "0";
+    }, ms);
+  }
+
+  function updateHud() {
+    const stg = STAGES[game.stageNum] || STAGES[1];
+    const shotObj = SHOT_TYPES.find(s => s.id === game.shotType) || SHOT_TYPES[0];
+    hudScoreEl.textContent = String(Math.floor(game.score)).padStart(8, "0");
+    hudGrazeEl.textContent = String(game.graze);
+    hudPowerEl.textContent = game.power.toFixed(2);
+    hudShotModeEl.textContent = `[${shotObj.label}]`;
+    hudStageEl.textContent = `${game.stageNum}/3`;
+    hudLivesEl.textContent = "♥".repeat(Math.max(0, game.lives)) || "0";
+    hudCardCatEl.textContent = stg.cardCategory;
+    hudTotalCardsEl.textContent = `${getStageTotalCards(game.stageNum)}枚`;
+
+    if (game.boss && game.boss.active) {
+      bossHud.style.display = "flex";
+      bossNameEl.textContent = game.boss.name;
+      bossTimerEl.textContent = Math.max(0, game.boss.phaseTimer).toFixed(1);
+      const ratio = Math.max(0, Math.min(1, game.boss.hp / game.boss.maxHp));
+      bossHpFillEl.style.width = `${ratio * 100}%`;
+      if (game.boss.currentPhase && game.boss.currentPhase.card) {
+        cardBannerEl.style.display = "block";
+        cardBannerEl.textContent = game.boss.currentPhase.name;
+      } else {
+        cardBannerEl.style.display = "none";
+      }
+    } else if (game.midBoss && game.midBoss.active) {
+      bossHud.style.display = "flex";
+      bossNameEl.textContent = game.midBoss.name;
+      bossTimerEl.textContent = Math.max(0, game.midBoss.timer).toFixed(1);
+      const ratio = Math.max(0, Math.min(1, game.midBoss.hp / game.midBoss.maxHp));
+      bossHpFillEl.style.width = `${ratio * 100}%`;
+      cardBannerEl.style.display = "block";
+      cardBannerEl.textContent = game.midBoss.cardName;
+    } else {
+      bossHud.style.display = "none";
+    }
+  }
+
+  /* =========================================================
+     9. ADVシステム
+  ========================================================= */
+  function startAdv(lines, onDone) {
+    game.mode = "adv";
+    game.advQueue = lines;
+    game.advIndex = 0;
+    game.advOnDone = onDone;
+    advLayer.style.display = "flex";
+    refreshAllCanvases();
+    sfx.playBgm("adv");
+    renderAdvLine();
+  }
+
+  function renderAdvPortraitOnly() {
+    const line = game.advQueue[game.advIndex];
+    if (!line) return;
+    const cw = advLogicalW;
+    const ch = advLogicalH;
+
+    advCtx.clearRect(0, 0, cw, ch);
+    const grad = advCtx.createLinearGradient(0, 0, 0, ch);
+    grad.addColorStop(0, "rgba(28, 18, 52, 0.72)");
+    grad.addColorStop(1, "rgba(12, 9, 24, 0.92)");
+    advCtx.fillStyle = grad;
+    advCtx.fillRect(0, 0, cw, ch);
+
+    const scale = Math.min(cw / 900, ch / 1040) * 2.9;
+    const baseY = ch - 115 * scale;
+    if (line.left === "sakura") {
+      drawSakuraAdvPortrait(advCtx, cw * 0.28, baseY, scale, game.stageNum, line.expr || "normal");
+    }
+    if (line.right) {
+      drawPilotPortrait(advCtx, cw * 0.72, baseY, scale, line.right);
+    }
+  }
+
+  function renderAdvLine() {
+    const line = game.advQueue[game.advIndex];
+    if (!line) {
+      closeAdv();
+      return;
+    }
+    sfx.seAdv();
+    advSpeakerEl.textContent = line.speaker;
+    advSceneTagEl.textContent = line.tag || "";
+    advTextEl.textContent = line.text;
+    advNextBtn.textContent = (game.advIndex >= game.advQueue.length - 1) ? "進む ▶" : "次へ ▶";
+    renderAdvPortraitOnly();
+  }
+
+  function closeAdv() {
+    advLayer.style.display = "none";
+    const cb = game.advOnDone;
+    game.advOnDone = null;
+    if (cb) cb();
+  }
+
+  advNextBtn.addEventListener("click", () => {
+    if (game.mode !== "adv") return;
+    game.advIndex++;
+    if (game.advIndex >= game.advQueue.length) {
+      closeAdv();
+    } else {
+      renderAdvLine();
+    }
+  });
+
+  advSkipBtn.addEventListener("click", () => {
+    if (game.mode !== "adv") return;
+    closeAdv();
+  });
+
+  /* =========================================================
+     10. ステージ開始・敵・弾幕・固有カード効果・弾幕アイテム
+  ========================================================= */
+  function initStageEntities(stageNum) {
+    const stg = STAGES[stageNum];
+    game.stageNum = stageNum;
+    game.stageTime = 0;
+    game.waveIdx = 0;
+    game.postWaveIdx = 0;
+    game.midSpawned = false;
+    game.bossSpawned = false;
+    game.bulletsPlayer = [];
+    game.enemies = [];
+    game.bulletsEnemy = [];
+    game.items = [];
+    game.particles = [];
+    game.cardFx = null;
+    game.boss = null;
+    game.midBoss = null;
+    game.cardActiveTimer = 0;
+    game.enemyFireSlowTimer = 0;
+    game.enemyBulletSlowTimer = 0;
+    game.player.x = W * 0.5;
+    game.player.y = H * 0.76;
+    game.player.invuln = 2.0;
+    game.player.shieldTimer = 0;
+    game.player.speedBoostTimer = 0;
+    game.player.shotBoostTimer = 0;
+
+    renderCardDeckButtons();
+
+    writeSave({
+      stage: stageNum,
+      score: Math.floor(game.score),
+      graze: game.graze,
+      power: game.power,
+      shotType: game.shotType,
+      lives: game.lives,
+      inventory: { ...game.inventory }
+    });
+
+    sfx.playBgm(stg.bgm);
+    showToast(`${stg.title}\n${stg.sakuraForm}`, 2200);
+    updateHud();
+  }
+
+  function applyCardUniqueEffect(cardDef) {
+    const p = game.player;
+    const clearEnemyBullets = () => {
+      game.score += game.bulletsEnemy.length * 60;
+      game.bulletsEnemy = [];
+    };
+    const pullAllItems = () => {
+      game.items.forEach(it => {
+        it.homing = true;
+      });
+    };
+    const damageAllEnemies = (amt) => {
+      game.enemies.forEach(e => { e.hp -= amt; });
+      if (game.midBoss && game.midBoss.active) game.midBoss.hp -= amt;
+      if (game.boss && game.boss.active) game.boss.hp -= amt;
+    };
+    const damageHeavyTargets = (amt) => {
+      if (game.midBoss && game.midBoss.active) game.midBoss.hp -= amt;
+      if (game.boss && game.boss.active) game.boss.hp -= amt;
+      game.enemies.forEach(e => { e.hp -= amt * 0.55; });
+    };
+
+    switch (cardDef.id) {
+      case "c_wind":
+      case "s_wind":
+      case "c_gale": {
+        clearEnemyBullets();
+        pullAllItems();
+        p.speedBoostTimer = 5.5;
+        damageAllEnemies(340);
+        break;
+      }
+      case "c_fire":
+      case "s_fire": {
+        clearEnemyBullets();
+        p.shotBoostTimer = 6.0;
+        damageAllEnemies(520);
+        break;
+      }
+      case "c_sword":
+      case "s_sword":
+      case "c_labyrinth": {
+        clearEnemyBullets();
+        damageHeavyTargets(920);
+        break;
+      }
+      case "c_thunder":
+      case "s_thunder": {
+        clearEnemyBullets();
+        game.enemyFireSlowTimer = 5.5;
+        damageAllEnemies(420);
+        break;
+      }
+      case "c_shield": {
+        clearEnemyBullets();
+        p.shieldTimer = 6.0;
+        p.invuln = Math.max(p.invuln, 6.0);
+        break;
+      }
+      case "c_arrow": {
+        clearEnemyBullets();
+        for (let k = -2; k <= 2; k++) {
+          game.bulletsPlayer.push({
+            x: p.x + k * 56,
+            y: p.y - 32,
+            vx: 0,
+            vy: -1840,
+            dmg: 130,
+            color: "#f9a8d4",
+            r: 14,
+            pierce: true
+          });
+        }
+        damageAllEnemies(300);
+        break;
+      }
+      case "s_light":
+      case "c_siege": {
+        clearEnemyBullets();
+        pullAllItems();
+        game.graze += 18;
+        game.score += 12000;
+        damageAllEnemies(420);
+        break;
+      }
+      case "s_dark":
+      case "c_grav": {
+        clearEnemyBullets();
+        game.enemyBulletSlowTimer = 5.0;
+        damageHeavyTargets(820);
+        break;
+      }
+      case "c_aqua": {
+        clearEnemyBullets();
+        game.power = Math.min(4.0, +(game.power + 0.25).toFixed(2));
+        damageAllEnemies(500);
+        break;
+      }
+      case "c_reflect": {
+        clearEnemyBullets();
+        p.shieldTimer = 5.5;
+        p.invuln = Math.max(p.invuln, 5.5);
+        if (game.lives < 3) {
+          game.items.push({
+            kind: "life",
+            x: p.x,
+            y: Math.max(180, p.y - 180),
+            vy: 110,
+            label: "残機+1",
+            color: "#ff7eb6",
+            r: 28,
+            homing: false
+          });
+        }
+        damageAllEnemies(360);
+        break;
+      }
+      default: {
+        clearEnemyBullets();
+        damageAllEnemies(450);
+        break;
+      }
+    }
+  }
+
+  function activateSpecificCard(cardId) {
+    if (game.mode !== "play") return;
+    const cards = STAGE_CARDS[game.stageNum] || STAGE_CARDS[1];
+    const cardDef = cards.find(c => c.id === cardId);
+    if (!cardDef) return;
+    const count = game.inventory[cardId] || 0;
+    if (count <= 0 || game.cardActiveTimer > 0) return;
+
+    game.inventory[cardId] = count - 1;
+    renderCardDeckButtons();
+
+    game.cardActiveTimer = 2.0;
+    game.player.invuln = Math.max(game.player.invuln, 2.5);
+    game.shakeTimer = 0.42;
+
+    game.cardFx = {
+      fxType: cardDef.fx,
+      color: cardDef.color,
+      age: 0,
+      duration: 1.35
+    };
+
+    sfx.seCardSound(cardDef.fx);
+    showToast(`${cardDef.fullName}\n${cardDef.desc}`, 1900);
+    applyCardUniqueEffect(cardDef);
+    updateHud();
+  }
+
+  function spawnWave(wave) {
+    const n = wave.count;
+    for (let i = 0; i < n; i++) {
+      const ratio = n === 1 ? 0.5 : i / (n - 1);
+      const sx = 130 + ratio * (W - 260);
+      const sy = -70 - Math.abs(i - (n - 1) / 2) * 48;
+      game.enemies.push({
+        kind: "mob",
+        msId: wave.ms,
+        x: sx,
+        y: sy,
+        vx: (0.5 - ratio) * 52,
+        vy: 128,
+        targetY: 260 + (i % 2) * 110,
+        hp: wave.hp,
+        maxHp: wave.hp,
+        radius: 40,
+        score: wave.score,
+        pattern: wave.pattern,
+        fireTimer: 0.85 + i * 0.22,
+        age: 0,
+        phaseSeed: i * 1.1
+      });
+    }
+  }
+
+  function spawnMidBoss(stg) {
+    const mb = stg.midBoss;
+    game.midBoss = {
+      active: true,
+      kind: "midBoss",
+      msId: mb.ms,
+      name: mb.name,
+      cardName: mb.cardName,
+      x: W * 0.5,
+      y: -100,
+      targetY: 330,
+      hp: mb.hp,
+      maxHp: mb.hp,
+      timer: mb.duration,
+      radius: 52,
+      fireTimer: 0.95,
+      age: 0
+    };
+    showToast(`中ボス出現！\n${mb.name}`, 2000);
+  }
+
+  function spawnBoss(stg) {
+    const b = stg.boss;
+    const firstPhase = b.phases[0];
+    game.boss = {
+      active: true,
+      kind: "boss",
+      msId: b.ms,
+      name: b.name,
+      x: W * 0.5,
+      y: -120,
+      targetY: 310,
+      hp: b.hp,
+      maxHp: b.hp,
+      phases: b.phases,
+      phaseIdx: 0,
+      currentPhase: firstPhase,
+      phaseTimer: firstPhase.time,
+      radius: 60,
+      fireTimer: 0.9,
+      age: 0
+    };
+    showToast(`BOSS出現！\n${b.name}`, 2200);
+  }
+
+  function spawnBullet(x, y, angle, speed, color = "#ff7eb6", r = 9) {
+    game.bulletsEnemy.push({
+      x, y,
+      vx: Math.cos(angle) * speed * 2,
+      vy: Math.sin(angle) * speed * 2,
+      r,
+      color,
+      grazed: false,
+      age: 0
+    });
+  }
+
+  function emitEnemyBullets(ex, ey, pattern, age, seed = 0) {
+    const px = game.player.x;
+    const py = game.player.y;
+    const aim = Math.atan2(py - ey, px - ex);
+
+    switch (pattern) {
+      case "aimedRing": {
+        const count = 14;
+        for (let i = 0; i < count; i++) {
+          spawnBullet(ex, ey, aim + (Math.PI * 2 * i) / count, 145, "#ff5c8a", 9);
+        }
+        break;
+      }
+      case "spiral": {
+        const arms = 4;
+        const base = age * 2.2 + seed;
+        for (let i = 0; i < arms; i++) {
+          const a = base + (Math.PI * 2 * i) / arms;
+          spawnBullet(ex, ey, a, 155, "#ffd166", 9);
+          spawnBullet(ex, ey, a + 0.14, 120, "#ff7eb6", 8);
+        }
+        break;
+      }
+      case "waveFan": {
+        const count = 7;
+        for (let i = 0; i < count; i++) {
+          const t = count === 1 ? 0 : (i / (count - 1)) * 2 - 1;
+          spawnBullet(ex, ey, aim + t * 0.65 + Math.sin(age * 3) * 0.18, 160, "#72efdd", 9);
+        }
+        break;
+      }
+      case "flowerRing": {
+        const petals = 18;
+        for (let i = 0; i < petals; i++) {
+          const a = (Math.PI * 2 * i) / petals + age * 0.7;
+          const spd = 125 + Math.abs(Math.sin(i * 2 + age * 2)) * 55;
+          spawnBullet(ex, ey, a, spd, i % 2 === 0 ? "#ff7eb6" : "#ffd166", 9);
+        }
+        break;
+      }
+      case "midSpell": {
+        const count = 20;
+        const rot = age * 1.35;
+        for (let i = 0; i < count; i++) {
+          spawnBullet(ex, ey, rot + (Math.PI * 2 * i) / count, 150, "#63b3ed", 9.6);
+        }
+        spawnBullet(ex, ey, aim, 210, "#ffd166", 11);
+        break;
+      }
+      case "zeongNormal1": {
+        for (let i = 0; i < 24; i++) {
+          spawnBullet(ex, ey, (Math.PI * 2 * i) / 24 + age * 0.5, 140, "#ff4d6d", 9.2);
+        }
+        break;
+      }
+      case "zeongSpell1": {
+        for (let i = 0; i < 6; i++) {
+          const a = age * 1.9 + (Math.PI * 2 * i) / 6;
+          spawnBullet(ex, ey, a, 165, "#ffd166", 10);
+          spawnBullet(ex, ey, -a * 0.8, 130, "#ff7eb6", 9);
+        }
+        break;
+      }
+      case "zeongNormal2": {
+        for (let k = -2; k <= 2; k++) {
+          spawnBullet(ex, ey, aim + k * 0.16, 185, "#ff758f", 9.2);
+        }
+        for (let i = 0; i < 16; i++) {
+          spawnBullet(ex, ey, (Math.PI * 2 * i) / 16 - age * 0.9, 125, "#ffd166", 8);
+        }
+        break;
+      }
+      case "zeongSpell2": {
+        for (let i = 0; i < 28; i++) {
+          const a = (Math.PI * 2 * i) / 28 + Math.sin(age * 2.5) * 0.35;
+          spawnBullet(ex, ey, a, 150 + (i % 3) * 25, i % 2 === 0 ? "#ff4d6d" : "#ffd166", 9.6);
+        }
+        break;
+      }
+      case "nuNormal1":
+      case "nuNormal2": {
+        for (let i = 0; i < 22; i++) {
+          spawnBullet(ex, ey, (Math.PI * 2 * i) / 22 + age * 0.65, 155, "#7ec8ff", 9.2);
+        }
+        spawnBullet(ex, ey, aim, 215, "#ffd166", 10);
+        break;
+      }
+      case "nuSpell1": {
+        for (let i = 0; i < 8; i++) {
+          const a = age * 1.7 + (Math.PI * 2 * i) / 8;
+          spawnBullet(ex, ey, a, 160, "#ffd166", 10);
+          spawnBullet(ex, ey, a + 0.25, 135, "#ff88bd", 9);
+        }
+        break;
+      }
+      case "nuSpell2": {
+        for (let i = 0; i < 30; i++) {
+          const a = (Math.PI * 2 * i) / 30 + age * 1.1;
+          spawnBullet(ex, ey, a, 145 + (i % 4) * 20, i % 3 === 0 ? "#ffd166" : "#7ec8ff", 9.6);
+        }
+        break;
+      }
+      case "sfNormal1":
+      case "sfNormal2": {
+        for (let i = 0; i < 24; i++) {
+          spawnBullet(ex, ey, (Math.PI * 2 * i) / 24 - age * 0.7, 165, "#72efdd", 9.2);
+        }
+        for (let d = -2; d <= 2; d++) {
+          spawnBullet(ex, ey, aim + d * 0.14, 225, "#ffd166", 10);
+        }
+        break;
+      }
+      case "sfSpell1": {
+        for (let i = 0; i < 10; i++) {
+          const a = age * 2.1 + (Math.PI * 2 * i) / 10;
+          spawnBullet(ex, ey, a, 175, "#72efdd", 9.6);
+          spawnBullet(ex, ey, -a, 140, "#ff7eb6", 9);
+        }
+        break;
+      }
+      case "sfSpell2":
+      default: {
+        for (let i = 0; i < 32; i++) {
+          const a = (Math.PI * 2 * i) / 32 + Math.cos(age * 1.8) * 0.4;
+          spawnBullet(ex, ey, a, 150 + (i % 3) * 28, i % 2 === 0 ? "#72efdd" : "#ffd166", 9.6);
+        }
+        break;
+      }
+    }
+  }
+
+  function firePlayerShot() {
+    const p = game.player;
+    if (p.shotCd > 0) return;
+
+    const boostMult = p.shotBoostTimer > 0 ? 1.4 : 1.0;
+    const baseDmg = (28 + (game.power - 1) * 9.5) * boostMult * 0.5;
+
+    if (game.shotType === "laser") {
+      p.shotCd = input.focus ? 0.055 : 0.068;
+      sfx.seShot("laser");
+      const cols = input.focus ? [-10, 0, 10] : [-24, 0, 24];
+      cols.forEach(dx => {
+        game.bulletsPlayer.push({
+          x: p.x + dx,
+          y: p.y - 36,
+          vx: 0,
+          vy: -1880,
+          dmg: baseDmg * 0.95,
+          color: "#72efdd",
+          r: 11,
+          pierce: true
+        });
+      });
+    } else if (game.shotType === "star") {
+      p.shotCd = input.focus ? 0.06 : 0.072;
+      sfx.seShot("star");
+      const angles = input.focus ? [-0.05, 0, 0.05] : [-0.26, -0.1, 0.1, 0.26];
+      angles.forEach(ang => {
+        game.bulletsPlayer.push({
+          x: p.x + Math.sin(ang) * 44,
+          y: p.y - 32,
+          vx: Math.sin(ang) * 1520,
+          vy: -Math.cos(ang) * 1520,
+          dmg: baseDmg * 0.78,
+          color: "#ffd166",
+          r: 10,
+          pierce: false
+        });
+      });
+    } else {
+      p.shotCd = input.focus ? 0.065 : 0.075;
+      sfx.seShot("spread");
+      const col = game.stageNum === 1 ? "#ff88bd" : game.stageNum === 2 ? "#7ec8ff" : "#a5f3fc";
+      if (input.focus) {
+        [-20, -8, 8, 20].forEach(dx => {
+          game.bulletsPlayer.push({ x: p.x + dx, y: p.y - 32, vx: dx * 0.4, vy: -1520, dmg: baseDmg * 0.74, color: col, r: 8, pierce: false });
+        });
+      } else {
+        [-36, -14, 14, 36].forEach((dx, idx) => {
+          const spread = (idx - 1.5) * 96;
+          game.bulletsPlayer.push({ x: p.x + dx, y: p.y - 28, vx: spread, vy: -1400, dmg: baseDmg * 0.68, color: col, r: 9, pierce: false });
+        });
+      }
+    }
+  }
+
+  function spawnDropAfterEnemy(x, y) {
+    if (Math.random() < 0.34) {
+      const nextShot = SHOT_TYPES[Math.floor(Math.random() * SHOT_TYPES.length)];
+      game.items.push({
+        kind: "shotItem",
+        x, y,
+        vy: 132,
+        shotId: nextShot.id,
+        label: nextShot.label,
+        shotName: nextShot.name,
+        color: nextShot.id === "laser" ? "#72efdd" : nextShot.id === "star" ? "#ffd166" : "#ff88bd",
+        r: 28,
+        homing: false
+      });
+      return;
+    }
+
+    const cards = STAGE_CARDS[game.stageNum] || STAGE_CARDS[1];
+    const pickedCard = cards[Math.floor(Math.random() * cards.length)];
+    game.items.push({
+      kind: "card",
+      x, y,
+      vy: 132,
+      cardId: pickedCard.id,
+      cardShort: pickedCard.short,
+      cardColor: pickedCard.color,
+      r: 30,
+      homing: false
+    });
+  }
+
+  function addBurstParticles(x, y, color, count = 14) {
+    for (let i = 0; i < count; i++) {
+      const a = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const spd = 90 + Math.random() * 280;
+      game.particles.push({
+        x, y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd,
+        life: 0.45 + Math.random() * 0.25,
+        maxLife: 0.7,
+        color,
+        r: 5 + Math.random() * 5
+      });
+    }
+  }
+
+  function handlePlayerHit() {
+    const p = game.player;
+    if (p.invuln > 0 || p.shieldTimer > 0 || game.cardActiveTimer > 0) return;
+
+    sfx.seHit();
+    game.shakeTimer = 0.4;
+    addBurstParticles(p.x, p.y, "#ff5ca8", 22);
+    game.bulletsEnemy = [];
+    game.lives--;
+    game.power = Math.max(1.0, +(game.power - 0.35).toFixed(2));
+    p.invuln = 3.0;
+    p.x = W * 0.5;
+    p.y = H * 0.76;
+    updateHud();
+
+    if (game.lives < 0) {
+      game.mode = "badEnd";
+      const badLines = STORY.stageBadEnd[game.stageNum] || STORY.stageBadEnd[1];
+      startAdv(badLines, () => {
+        showBadEndModal();
+      });
+    }
+  }
+
+  function advanceBossPhase() {
+    const b = game.boss;
+    if (!b || !b.active) return;
+
+    const nextIdx = b.phaseIdx + 1;
+    if (nextIdx < b.phases.length) {
+      b.phaseIdx = nextIdx;
+      b.currentPhase = b.phases[nextIdx];
+      b.phaseTimer = b.currentPhase.time;
+      game.bulletsEnemy = [];
+      game.score += 15000;
+      spawnDropAfterEnemy(b.x - 56, b.y);
+      spawnDropAfterEnemy(b.x + 56, b.y);
+      if (b.currentPhase.card) {
+        sfx.seCardSound("sword");
+        showToast(`${b.currentPhase.name}`, 1800);
+      }
+    } else {
+      b.active = false;
+      game.boss = null;
+      game.bulletsEnemy = [];
+      game.score += 30000;
+      addBurstParticles(game.player.x, 320, "#ffd166", 34);
+      sfx.seEnemyExplode();
+      updateHud();
+
+      game.mode = "stageClear";
+      const clearLines = STORY.stageClear[game.stageNum] || [];
+      startAdv(clearLines, () => {
+        if (game.stageNum < 3) {
+          const nextStage = game.stageNum + 1;
+          writeSave({
+            stage: nextStage,
+            score: Math.floor(game.score),
+            graze: game.graze,
+            power: game.power,
+            shotType: game.shotType,
+            lives: game.lives,
+            inventory: { ...game.inventory }
+          });
+          game.mode = "play";
+          initStageEntities(nextStage);
+          const nextIntro = STORY.stageIntro[nextStage] || [];
+          if (nextIntro.length > 0) {
+            startAdv(nextIntro, () => {
+              game.mode = "play";
+            });
+          }
+        } else {
+          game.stageNum = 3;
+          deleteSave();
+          game.mode = "victory";
+          startAdv(STORY.globalEnding, () => {
+            showVictoryModal();
+          });
+        }
+      });
+    }
+  }
+
+  /* =========================================================
+     11. 物理・弾幕・進行更新
+  ========================================================= */
+  function updatePlay(dt) {
+    const stg = STAGES[game.stageNum];
+    game.stageTime += dt;
+    game.bgScroll = (game.bgScroll + dt * 130) % 160;
+    game.animPhase += dt;
+
+    if (game.shakeTimer > 0) game.shakeTimer = Math.max(0, game.shakeTimer - dt);
+    if (game.cardActiveTimer > 0) game.cardActiveTimer = Math.max(0, game.cardActiveTimer - dt);
+    if (game.enemyFireSlowTimer > 0) game.enemyFireSlowTimer = Math.max(0, game.enemyFireSlowTimer - dt);
+    if (game.enemyBulletSlowTimer > 0) game.enemyBulletSlowTimer = Math.max(0, game.enemyBulletSlowTimer - dt);
+
+    if (game.cardFx) {
+      game.cardFx.age += dt;
+      if (game.cardFx.age >= game.cardFx.duration) game.cardFx = null;
+    }
+
+    const p = game.player;
+    if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
+    if (p.shieldTimer > 0) p.shieldTimer = Math.max(0, p.shieldTimer - dt);
+    if (p.speedBoostTimer > 0) p.speedBoostTimer = Math.max(0, p.speedBoostTimer - dt);
+    if (p.shotBoostTimer > 0) p.shotBoostTimer = Math.max(0, p.shotBoostTimer - dt);
+    if (p.shotCd > 0) p.shotCd = Math.max(0, p.shotCd - dt);
+
+    let mx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    let my = (input.down ? 1 : 0) - (input.up ? 1 : 0);
+    if (mx !== 0 && my !== 0) {
+      const inv = 1 / Math.SQRT2;
+      mx *= inv;
+      my *= inv;
+    }
+    const speedMult = p.speedBoostTimer > 0 ? 1.32 : 1.0;
+    const speed = (input.focus ? 310 : 630) * speedMult;
+    p.x = Math.max(36, Math.min(W - 36, p.x + mx * speed * dt));
+    p.y = Math.max(72, Math.min(H - 128, p.y + my * speed * dt));
+
+    if (input.shot) firePlayerShot();
+
+    const noActiveEnemies =
+      game.enemies.length === 0 &&
+      (!game.midBoss || !game.midBoss.active) &&
+      (!game.boss || !game.boss.active);
+
+    if (noActiveEnemies) {
+      if (game.waveIdx < stg.waves.length && game.stageTime < stg.waves[game.waveIdx].time) {
+        game.stageTime = stg.waves[game.waveIdx].time;
+      } else if (!game.midSpawned && game.stageTime < stg.midBoss.time) {
+        game.stageTime = stg.midBoss.time;
+      } else if (game.midSpawned && game.postWaveIdx < stg.postMidWaves.length && game.stageTime < stg.postMidWaves[game.postWaveIdx].time) {
+        game.stageTime = stg.postMidWaves[game.postWaveIdx].time;
+      } else if (!game.bossSpawned && game.stageTime < stg.boss.time) {
+        game.stageTime = stg.boss.time;
+      }
+    }
+
+    while (game.waveIdx < stg.waves.length && game.stageTime >= stg.waves[game.waveIdx].time) {
+      spawnWave(stg.waves[game.waveIdx]);
+      game.waveIdx++;
+    }
+
+    if (!game.midSpawned && game.stageTime >= stg.midBoss.time) {
+      game.midSpawned = true;
+      spawnMidBoss(stg);
+    }
+
+    if (game.midSpawned && (!game.midBoss || !game.midBoss.active)) {
+      while (game.postWaveIdx < stg.postMidWaves.length && game.stageTime >= stg.postMidWaves[game.postWaveIdx].time) {
+        spawnWave(stg.postMidWaves[game.postWaveIdx]);
+        game.postWaveIdx++;
+      }
+    }
+
+    if (!game.bossSpawned && game.stageTime >= stg.boss.time) {
+      game.bossSpawned = true;
+      spawnBoss(stg);
+    }
+
+    for (let i = game.bulletsPlayer.length - 1; i >= 0; i--) {
+      const b = game.bulletsPlayer[i];
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      if (b.y < -60 || b.x < -60 || b.x > W + 60) {
+        game.bulletsPlayer.splice(i, 1);
+      }
+    }
+
+    const fireIntervalMult = game.enemyFireSlowTimer > 0 ? 1.85 : 1.0;
+
+    for (let i = game.enemies.length - 1; i >= 0; i--) {
+      const e = game.enemies[i];
+      e.age += dt;
+      if (e.y < e.targetY) {
+        e.y += e.vy * dt;
+      } else {
+        e.x += Math.sin(e.age * 1.8 + e.phaseSeed) * 116 * dt;
+        e.y += 32 * dt;
+      }
+      e.x = Math.max(56, Math.min(W - 56, e.x));
+
+      e.fireTimer -= dt;
+      if (e.fireTimer <= 0 && e.y > 40 && e.y < H * 0.55) {
+        e.fireTimer = 1.65 * fireIntervalMult;
+        emitEnemyBullets(e.x, e.y, e.pattern, e.age, e.phaseSeed);
+      }
+
+      for (let j = game.bulletsPlayer.length - 1; j >= 0; j--) {
+        const pb = game.bulletsPlayer[j];
+        const dx = pb.x - e.x;
+        const dy = pb.y - e.y;
+        if (dx * dx + dy * dy < (e.radius + pb.r) * (e.radius + pb.r)) {
+          e.hp -= pb.dmg;
+          game.score += 25;
+          if (!pb.pierce) game.bulletsPlayer.splice(j, 1);
+        }
+      }
+
+      const pdx = p.x - e.x;
+      const pdy = p.y - e.y;
+      if (pdx * pdx + pdy * pdy < (e.radius + p.hitboxR) * (e.radius + p.hitboxR)) {
+        handlePlayerHit();
+      }
+
+      if (e.hp <= 0) {
+        game.score += e.score;
+        sfx.seEnemyExplode();
+        addBurstParticles(e.x, e.y, "#ff88bd", 14);
+        spawnDropAfterEnemy(e.x, e.y);
+        game.enemies.splice(i, 1);
+      } else if (e.y > H + 100) {
+        game.enemies.splice(i, 1);
+      }
+    }
+
+    if (game.midBoss && game.midBoss.active) {
+      const mb = game.midBoss;
+      mb.age += dt;
+      mb.timer -= dt;
+      if (mb.y < mb.targetY) {
+        mb.y += 190 * dt;
+      } else {
+        mb.x = W * 0.5 + Math.sin(mb.age * 1.1) * 190;
+      }
+      mb.fireTimer -= dt;
+      if (mb.fireTimer <= 0) {
+        mb.fireTimer = 1.25 * fireIntervalMult;
+        emitEnemyBullets(mb.x, mb.y, "midSpell", mb.age, 0);
+      }
+
+      for (let j = game.bulletsPlayer.length - 1; j >= 0; j--) {
+        const pb = game.bulletsPlayer[j];
+        const dx = pb.x - mb.x;
+        const dy = pb.y - mb.y;
+        if (dx * dx + dy * dy < (mb.radius + pb.r) * (mb.radius + pb.r)) {
+          mb.hp -= pb.dmg;
+          game.score += 35;
+          if (!pb.pierce) game.bulletsPlayer.splice(j, 1);
+        }
+      }
+
+      if (mb.hp <= 0 || mb.timer <= 0) {
+        mb.active = false;
+        game.score += 12000;
+        game.bulletsEnemy = [];
+        sfx.seEnemyExplode();
+        addBurstParticles(mb.x, mb.y, "#ffd166", 24);
+        spawnDropAfterEnemy(mb.x - 36, mb.y);
+        spawnDropAfterEnemy(mb.x + 36, mb.y);
+        game.midBoss = null;
+      }
+    }
+
+    if (game.boss && game.boss.active) {
+      const b = game.boss;
+      b.age += dt;
+      b.phaseTimer -= dt;
+      if (b.y < b.targetY) {
+        b.y += 180 * dt;
+      } else {
+        b.x = W * 0.5 + Math.cos(b.age * 0.85) * 210;
+      }
+
+      b.fireTimer -= dt;
+      if (b.fireTimer <= 0 && b.currentPhase) {
+        const baseInt = b.currentPhase.card ? 0.95 : 1.15;
+        b.fireTimer = baseInt * fireIntervalMult;
+        emitEnemyBullets(b.x, b.y, b.currentPhase.pattern, b.age, 0);
+      }
+
+      for (let j = game.bulletsPlayer.length - 1; j >= 0; j--) {
+        const pb = game.bulletsPlayer[j];
+        const dx = pb.x - b.x;
+        const dy = pb.y - b.y;
+        if (dx * dx + dy * dy < (b.radius + pb.r) * (b.radius + pb.r)) {
+          b.hp -= pb.dmg;
+          game.score += 40;
+          if (!pb.pierce) game.bulletsPlayer.splice(j, 1);
+        }
+      }
+
+      const nextPhase = b.phases[b.phaseIdx + 1];
+      const thresholdHp = nextPhase ? b.maxHp * nextPhase.hpRatio : 0;
+      if (b.hp <= thresholdHp || b.phaseTimer <= 0) {
+        if (nextPhase) b.hp = thresholdHp;
+        advanceBossPhase();
+      }
+    }
+
+    const bulletSpeedMult = game.enemyBulletSlowTimer > 0 ? 0.58 : 1.0;
+
+    for (let i = game.bulletsEnemy.length - 1; i >= 0; i--) {
+      const eb = game.bulletsEnemy[i];
+      eb.age += dt;
+      eb.x += eb.vx * bulletSpeedMult * dt;
+      eb.y += eb.vy * bulletSpeedMult * dt;
+
+      if (eb.x < -60 || eb.x > W + 60 || eb.y < -60 || eb.y > H + 60) {
+        game.bulletsEnemy.splice(i, 1);
+        continue;
+      }
+
+      const dx = eb.x - p.x;
+      const dy = eb.y - p.y;
+      const distSq = dx * dx + dy * dy;
+      const hitR = p.hitboxR + eb.r;
+      const grazeR = p.grazeR + eb.r;
+
+      if (distSq < hitR * hitR) {
+        game.bulletsEnemy.splice(i, 1);
+        handlePlayerHit();
+        break;
+      } else if (!eb.grazed && distSq < grazeR * grazeR) {
+        eb.grazed = true;
+        game.graze++;
+        game.score += 250;
+        sfx.seGraze();
+      }
+    }
+
+    for (let i = game.items.length - 1; i >= 0; i--) {
+      const it = game.items[i];
+      if (it.homing || p.y < 350 || input.focus) {
+        const ang = Math.atan2(p.y - it.y, p.x - it.x);
+        it.x += Math.cos(ang) * 720 * dt;
+        it.y += Math.sin(ang) * 720 * dt;
+      } else {
+        it.y += it.vy * dt;
+      }
+
+      const dx = it.x - p.x;
+      const dy = it.y - p.y;
+      if (dx * dx + dy * dy < 64 * 64) {
+        if (it.kind === "card") {
+          sfx.seCardItem();
+          game.inventory[it.cardId] = (game.inventory[it.cardId] || 0) + 1;
+          game.power = Math.min(4.0, +(game.power + 0.06).toFixed(2));
+          game.score += 1800;
+          renderCardDeckButtons();
+        } else if (it.kind === "shotItem") {
+          sfx.seShotChange();
+          game.shotType = it.shotId;
+          game.score += 2200;
+          showToast(`弾幕変化：${it.shotName}`, 1400);
+        } else if (it.kind === "life") {
+          sfx.seCardItem();
+          game.lives = Math.min(5, game.lives + 1);
+          showToast("残機が1増えました！", 1400);
+        }
+        game.items.splice(i, 1);
+        continue;
+      }
+
+      if (it.y > H + 80) game.items.splice(i, 1);
+    }
+
+    for (let i = game.particles.length - 1; i >= 0; i--) {
+      const pt = game.particles[i];
+      pt.life -= dt;
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      if (pt.life <= 0) game.particles.splice(i, 1);
+    }
+
+    updateHud();
+  }
+
+  /* =========================================================
+     12. プレイフィールド描画
+  ========================================================= */
+  function renderCardActivationEffect(c, p, fx) {
+    const t = Math.min(1, fx.age / fx.duration);
+    const radius = 48 + t * 290;
+    c.save();
+    c.translate(p.x, p.y);
+    c.globalAlpha = Math.max(0, 1 - t * 0.85);
+
+    const effColor = fx.fxType === "sword" ? "#e2e8f0" : fx.color;
+
+    c.strokeStyle = effColor;
+    c.lineWidth = 5;
+    c.beginPath();
+    c.arc(0, 0, radius, 0, Math.PI * 2);
+    c.stroke();
+
+    c.save();
+    c.rotate(fx.age * 4.5);
+    c.strokeStyle = "#ffffff";
+    c.lineWidth = 3;
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI * 2 * i) / 6;
+      c.beginPath();
+      c.moveTo(Math.cos(a) * (radius * 0.45), Math.sin(a) * (radius * 0.45));
+      c.lineTo(Math.cos(a) * radius, Math.sin(a) * radius);
+      c.stroke();
+    }
+    c.restore();
+
+    if (fx.fxType === "sword") {
+      c.strokeStyle = "#f8fafc";
+      c.lineWidth = 6.4;
+      for (let k = 0; k < 4; k++) {
+        const ang = -Math.PI * 0.25 + k * 0.35 + t * 0.4;
+        c.beginPath();
+        c.moveTo(-Math.cos(ang) * 300, -Math.sin(ang) * 300 - 180);
+        c.lineTo(Math.cos(ang) * 300, Math.sin(ang) * 300 - 180);
+        c.stroke();
+      }
+    } else if (fx.fxType === "wind" || fx.fxType === "water") {
+      c.strokeStyle = effColor;
+      c.lineWidth = 6;
+      for (let w = 0; w < 3; w++) {
+        c.beginPath();
+        c.arc(0, 0, 56 + w * 52 + t * 90, fx.age * 5 + w, fx.age * 5 + w + Math.PI * 1.2);
+        c.stroke();
+      }
+    } else if (fx.fxType === "fire" || fx.fxType === "dark") {
+      c.fillStyle = effColor;
+      for (let f = 0; f < 8; f++) {
+        const ang = (Math.PI * 2 * f) / 8 + fx.age * 2;
+        c.beginPath();
+        c.arc(Math.cos(ang) * radius * 0.72, Math.sin(ang) * radius * 0.72, 20 * (1 - t * 0.5), 0, Math.PI * 2);
+        c.fill();
+      }
+    } else if (fx.fxType === "thunder") {
+      c.strokeStyle = "#fde047";
+      c.lineWidth = 5;
+      for (let s = 0; s < 6; s++) {
+        const ang = (Math.PI * 2 * s) / 6 + fx.age * 3;
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.lineTo(Math.cos(ang + 0.15) * radius * 0.5, Math.sin(ang + 0.15) * radius * 0.5);
+        c.lineTo(Math.cos(ang) * radius, Math.sin(ang) * radius);
+        c.stroke();
+      }
+    } else {
+      c.fillStyle = effColor;
+      for (let k = 0; k < 4; k++) {
+        const ang = (Math.PI * 0.5 * k) + fx.age * 2.5;
+        c.beginPath();
+        c.arc(Math.cos(ang) * radius * 0.8, Math.sin(ang) * radius * 0.8, 14, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+
+    c.restore();
+  }
+
+  function drawTarotCardItem(c, it) {
+    const cw = 54;
+    const ch = 82;
+    c.save();
+    c.translate(Math.round(it.x), Math.round(it.y));
+
+    c.fillStyle = "#16102c";
+    c.strokeStyle = "#ffd166";
+    c.lineWidth = 3.2;
+    c.beginPath();
+    c.roundRect(-cw / 2, -ch / 2, cw, ch, 7);
+    c.fill();
+    c.stroke();
+
+    c.strokeStyle = it.cardColor || "#ff88bd";
+    c.lineWidth = 1.8;
+    c.strokeRect(-cw / 2 + 5, -ch / 2 + 5, cw - 10, ch - 10);
+
+    c.fillStyle = "#ffd166";
+    c.beginPath();
+    c.arc(0, -ch / 2 + 16, 4.5, 0, Math.PI * 2);
+    c.fill();
+
+    c.font = "900 17px 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', sans-serif";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.lineJoin = "round";
+    c.lineWidth = 4;
+    c.strokeStyle = "#090614";
+    c.strokeText(it.cardShort, 0, 3);
+    c.fillStyle = "#ffffff";
+    c.fillText(it.cardShort, 0, 3);
+
+    c.strokeStyle = "#ffd166";
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(-14, ch / 2 - 14);
+    c.lineTo(14, ch / 2 - 14);
+    c.stroke();
+
+    c.restore();
+  }
+
+  function renderPlay() {
+    ctx.save();
+    if (game.shakeTimer > 0) {
+      ctx.translate((Math.random() - 0.5) * 16, (Math.random() - 0.5) * 16);
+    }
+
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    if (game.stageNum === 1) {
+      bgGrad.addColorStop(0, "#190c24");
+      bgGrad.addColorStop(1, "#0b0816");
+    } else if (game.stageNum === 2) {
+      bgGrad.addColorStop(0, "#111938");
+      bgGrad.addColorStop(1, "#090b1a");
+    } else {
+      bgGrad.addColorStop(0, "#0b242c");
+      bgGrad.addColorStop(1, "#070c18");
+    }
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.06)";
+    ctx.lineWidth = 2;
+    for (let y = (game.bgScroll % 160) - 160; y < H; y += 160) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+      ctx.stroke();
+    }
+    for (let x = 0; x <= W; x += 150) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, H);
+      ctx.stroke();
+    }
+
+    const activeBoss = game.boss || game.midBoss;
+    if (activeBoss) {
+      ctx.save();
+      ctx.translate(activeBoss.x, activeBoss.y);
+      ctx.rotate(game.animPhase * 0.8);
+      ctx.strokeStyle = "rgba(255, 158, 203, 0.28)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 112, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeRect(-72, -72, 144, 144);
+      ctx.restore();
+    }
+
+    game.enemies.forEach(e => drawGundamMS(ctx, e.msId, e.x, e.y, 0.92, game.animPhase + e.phaseSeed));
+    if (game.midBoss) drawGundamMS(ctx, game.midBoss.msId, game.midBoss.x, game.midBoss.y, 1.25, game.animPhase);
+    if (game.boss) drawGundamMS(ctx, game.boss.msId, game.boss.x, game.boss.y, 1.42, game.animPhase);
+
+    game.bulletsPlayer.forEach(b => {
+      ctx.fillStyle = b.color;
+      ctx.beginPath();
+      ctx.ellipse(b.x, b.y, b.r * 0.72, b.r * (b.pierce ? 2.8 : 2.1), 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    game.items.forEach(it => {
+      if (it.kind === "card") {
+        drawTarotCardItem(ctx, it);
+      } else {
+        ctx.save();
+        ctx.translate(Math.round(it.x), Math.round(it.y));
+        ctx.fillStyle = "#161129";
+        ctx.strokeStyle = it.color || "#72efdd";
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = "900 13px 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.lineJoin = "round";
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = "#090614";
+        ctx.strokeText(it.label, 0, 0.5);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(it.label, 0, 0.5);
+        ctx.restore();
+      }
+    });
+
+    const p = game.player;
+    if (game.cardFx) {
+      renderCardActivationEffect(ctx, p, game.cardFx);
+    }
+
+    const blinkSkip = p.invuln > 0 && p.shieldTimer <= 0 && Math.floor(p.invuln * 18) % 2 === 0;
+    if (!blinkSkip) {
+      drawSakuraRidingWand(ctx, p.x, p.y - 18, game.stageNum, game.animPhase, input.focus, p.shieldTimer > 0);
+    }
+
+    game.bulletsEnemy.forEach(eb => {
+      ctx.fillStyle = eb.color;
+      ctx.beginPath();
+      ctx.arc(eb.x, eb.y, eb.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(eb.x, eb.y, eb.r * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    game.particles.forEach(pt => {
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+  }
+
+  /* =========================================================
+     13. モーダル
+  ========================================================= */
+  function hideModal() {
+    modalLayer.style.display = "none";
+    modalLayer.innerHTML = "";
+  }
+
+  function showTitleModal() {
+    game.stageNum = 1;
+    game.mode = "title";
+    bossHud.style.display = "none";
+    advLayer.style.display = "none";
+    sfx.playBgm("title");
+
+    const saved = loadSave();
+    modalLayer.style.display = "flex";
+    modalLayer.innerHTML = `
+      <div class="modal-card">
+        <div class="game-title-logo">
+          <div class="game-title-sub">CARDCAPTOR × DANMAKU STG</div>
+          <div class="game-title-main">東方さくら</div>
+        </div>
+        <div class="info-box">
+          <strong>全3ステージ構成</strong>：1面 クロウカード編 ／ 2面 さくらカード編 ／ 3面 クリアカード編<br>
+          <strong>カード＆弾幕変化</strong>：初期カード0枚からスタート。縦長タロットカードや弾幕アイテムを拾って戦局を切り開こう！
+        </div>
+        <div class="save-status">
+          ${saved ? `セーブあり：STAGE ${saved.stage}/3 ／ SCORE ${Number(saved.score).toLocaleString()}（${saved.savedAt || ""}）` : "セーブデータはありません"}
+        </div>
+        <button class="menu-btn primary" id="btn-new-game">最初から始める（全体OPから）</button>
+        <button class="menu-btn" id="btn-continue-game" ${saved ? "" : "disabled"}>セーブから再開する</button>
+        <button class="menu-btn danger" id="btn-delete-save" ${saved ? "" : "disabled"}>セーブデータを削除</button>
+      </div>
+    `;
+
+    document.getElementById("btn-new-game").addEventListener("click", () => {
+      sfx.ensure();
+      game.stageNum = 1;
+      game.score = 0;
+      game.graze = 0;
+      game.power = 1.5;
+      game.shotType = "spread";
+      game.lives = 3;
+      game.inventory = createEmptyInventory();
+      hideModal();
+      startAdv(STORY.globalIntro, () => {
+        initStageEntities(1);
+        startAdv(STORY.stageIntro[1], () => {
+          game.mode = "play";
+        });
+      });
+    });
+
+    const btnCont = document.getElementById("btn-continue-game");
+    if (btnCont && saved) {
+      btnCont.addEventListener("click", () => {
+        sfx.ensure();
+        game.score = Number(saved.score) || 0;
+        game.graze = Number(saved.graze) || 0;
+        game.power = Number(saved.power) || 1.5;
+        game.shotType = saved.shotType || "spread";
+        game.lives = Number(saved.lives) || 3;
+        game.inventory = saved.inventory ? { ...createEmptyInventory(), ...saved.inventory } : createEmptyInventory();
+        const stgNum = Math.min(3, Math.max(1, Number(saved.stage) || 1));
+        hideModal();
+        initStageEntities(stgNum);
+        const intro = STORY.stageIntro[stgNum] || [];
+        if (intro.length > 0) {
+          startAdv(intro, () => {
+            game.mode = "play";
+          });
+        } else {
+          game.mode = "play";
+        }
+      });
+    }
+
+    const btnDel = document.getElementById("btn-delete-save");
+    if (btnDel) {
+      btnDel.addEventListener("click", () => {
+        deleteSave();
+        showTitleModal();
+      });
+    }
+  }
+
+  function showPauseModal() {
+    if (game.mode !== "play") return;
+    game.mode = "paused";
+    modalLayer.style.display = "flex";
+    modalLayer.innerHTML = `
+      <div class="modal-card">
+        <div class="game-title-logo">
+          <div class="game-title-main" style="font-size:20px;">PAUSED</div>
+        </div>
+        <button class="menu-btn primary" id="btn-resume">ゲームに戻る</button>
+        <button class="menu-btn" id="btn-save-now">現在の状態をセーブ</button>
+        <button class="menu-btn" id="btn-back-title">タイトルへ戻る</button>
+      </div>
+    `;
+
+    document.getElementById("btn-resume").addEventListener("click", () => {
+      hideModal();
+      game.mode = "play";
+    });
+
+    document.getElementById("btn-save-now").addEventListener("click", () => {
+      writeSave({
+        stage: game.stageNum,
+        score: Math.floor(game.score),
+        graze: game.graze,
+        power: game.power,
+        shotType: game.shotType,
+        lives: game.lives,
+        inventory: { ...game.inventory }
+      });
+      showToast("セーブしました", 1200);
+    });
+
+    document.getElementById("btn-back-title").addEventListener("click", () => {
+      showTitleModal();
+    });
+  }
+
+  function showBadEndModal() {
+    modalLayer.style.display = "flex";
+    modalLayer.innerHTML = `
+      <div class="modal-card">
+        <div class="game-title-logo">
+          <div class="game-title-sub">STAGE ${game.stageNum} BAD END</div>
+          <div class="game-title-main" style="font-size:20px;">力尽きてしまった……</div>
+        </div>
+        <div class="info-box">
+          SCORE: <strong>${Math.floor(game.score).toLocaleString()}</strong> ／ GRAZE: <strong>${game.graze}</strong>
+        </div>
+        <button class="menu-btn primary" id="btn-retry-stage">このステージをやり直す</button>
+        <button class="menu-btn" id="btn-bad-title">タイトルへ戻る</button>
+      </div>
+    `;
+
+    document.getElementById("btn-retry-stage").addEventListener("click", () => {
+      hideModal();
+      game.lives = 3;
+      game.power = Math.max(1.5, game.power);
+      initStageEntities(game.stageNum);
+      game.mode = "play";
+    });
+
+    document.getElementById("btn-bad-title").addEventListener("click", () => {
+      showTitleModal();
+    });
+  }
+
+  function showVictoryModal() {
+    game.stageNum = 3;
+    sfx.playBgm("title");
+    modalLayer.style.display = "flex";
+    modalLayer.innerHTML = `
+      <div class="modal-card">
+        <div class="game-title-logo">
+          <div class="game-title-sub">ALL STAGES CLEAR</div>
+          <div class="game-title-main" style="font-size:20px;">東方さくら 完遂！</div>
+        </div>
+        <div class="info-box">
+          FINAL SCORE: <strong>${Math.floor(game.score).toLocaleString()}</strong><br>
+          TOTAL GRAZE: <strong>${game.graze}</strong> ／ FINAL POWER: <strong>${game.power.toFixed(2)}</strong>
+        </div>
+        <button class="menu-btn primary" id="btn-vic-title">タイトルへ戻る</button>
+      </div>
+    `;
+
+    document.getElementById("btn-vic-title").addEventListener("click", () => {
+      showTitleModal();
+    });
+  }
+
+  /* =========================================================
+     14. 入力バインド＆メインループ
+  ========================================================= */
+  window.addEventListener("keydown", e => {
+    const k = e.key.toLowerCase();
+    if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(k)) {
+      e.preventDefault();
+    }
+    if (k === "arrowup" || k === "w") input.up = true;
+    if (k === "arrowdown" || k === "s") input.down = true;
+    if (k === "arrowleft" || k === "a") input.left = true;
+    if (k === "arrowright" || k === "d") input.right = true;
+    if (k === "shift") input.focus = true;
+    if (k === "z" || k === " ") input.shot = true;
+
+    if (["1", "2", "3", "4", "5", "6"].includes(k) && game.mode === "play") {
+      const idx = Number(k) - 1;
+      const cards = STAGE_CARDS[game.stageNum] || STAGE_CARDS[1];
+      if (cards[idx]) {
+        activateSpecificCard(cards[idx].id);
+      }
+    }
+
+    if (k === "p" || k === "escape") {
+      if (game.mode === "play") showPauseModal();
+      else if (game.mode === "paused") {
+        hideModal();
+        game.mode = "play";
+      }
+    }
+  });
+
+  window.addEventListener("keyup", e => {
+    const k = e.key.toLowerCase();
+    if (k === "arrowup" || k === "w") input.up = false;
+    if (k === "arrowdown" || k === "s") input.down = false;
+    if (k === "arrowleft" || k === "a") input.left = false;
+    if (k === "arrowright" || k === "d") input.right = false;
+    if (k === "shift") input.focus = false;
+    if (k === "z" || k === " ") input.shot = false;
+  });
+
+  document.querySelectorAll(".dpad-btn[data-dir]").forEach(btn => {
+    const dir = btn.getAttribute("data-dir");
+    const on = ev => {
+      ev.preventDefault();
+      sfx.ensure();
+      input[dir] = true;
+      btn.classList.add("active");
+    };
+    const off = ev => {
+      ev.preventDefault();
+      input[dir] = false;
+      btn.classList.remove("active");
+    };
+    btn.addEventListener("pointerdown", on);
+    btn.addEventListener("pointerup", off);
+    btn.addEventListener("pointercancel", off);
+    btn.addEventListener("pointerleave", off);
+  });
+
+  function bindHoldButton(el, prop) {
+    el.addEventListener("pointerdown", ev => {
+      ev.preventDefault();
+      sfx.ensure();
+      input[prop] = true;
+      el.classList.add("active");
+    });
+    const release = ev => {
+      ev.preventDefault();
+      input[prop] = false;
+      el.classList.remove("active");
+    };
+    el.addEventListener("pointerup", release);
+    el.addEventListener("pointercancel", release);
+    el.addEventListener("pointerleave", release);
+  }
+
+  bindHoldButton(document.getElementById("btn-focus"), "focus");
+  bindHoldButton(document.getElementById("btn-shot"), "shot");
+
+  let dragPointerId = null;
+  let lastDragX = 0;
+  let lastDragY = 0;
+
+  canvas.addEventListener("pointerdown", ev => {
+    if (game.mode !== "play") return;
+    sfx.ensure();
+    dragPointerId = ev.pointerId;
+    lastDragX = ev.clientX;
+    lastDragY = ev.clientY;
+    input.shot = true;
+  });
+
+  canvas.addEventListener("pointermove", ev => {
+    if (game.mode !== "play" || ev.pointerId !== dragPointerId) return;
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = W / Math.max(1, rect.width);
+    const scaleY = H / Math.max(1, rect.height);
+    const dx = (ev.clientX - lastDragX) * scaleX;
+    const dy = (ev.clientY - lastDragY) * scaleY;
+    lastDragX = ev.clientX;
+    lastDragY = ev.clientY;
+    game.player.x = Math.max(36, Math.min(W - 36, game.player.x + dx));
+    game.player.y = Math.max(72, Math.min(H - 128, game.player.y + dy));
+  });
+
+  const endDrag = ev => {
+    if (ev.pointerId === dragPointerId) {
+      dragPointerId = null;
+      input.shot = false;
+    }
+  };
+  canvas.addEventListener("pointerup", endDrag);
+  canvas.addEventListener("pointercancel", endDrag);
+
+  btnAudio.addEventListener("click", () => sfx.toggle());
+  btnPause.addEventListener("click", () => {
+    if (game.mode === "play") showPauseModal();
+    else if (game.mode === "paused") {
+      hideModal();
+      game.mode = "play";
+    }
+  });
+
+  refreshAllCanvases();
+  renderCardDeckButtons();
+  showTitleModal();
+
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+    lastTime = now;
+
+    if (game.mode === "play") {
+      updatePlay(dt);
+    } else {
+      game.animPhase += dt;
+    }
+
+    renderPlay();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
